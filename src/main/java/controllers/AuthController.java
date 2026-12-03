@@ -285,6 +285,23 @@ public class AuthController extends Controller {
         JsonResponse.success(response, sessionPayload(request), null);
     }
 
+    /** Home page of each profile, sent with the login so the client knows where to go. */
+    static String homeFor(List<String> groups) {
+        if (groups.contains("paciente")) {
+            return "/minha-saude";
+        }
+        if (groups.stream().anyMatch(List.of("admin", "recepcionista", "enfermeiro", "medico")::contains)) {
+            return "/painel";
+        }
+        if (groups.contains("financeiro")) {
+            return "/financeiro";
+        }
+        if (groups.contains("gerente")) {
+            return "/equipe";
+        }
+        return groups.contains("suporte") ? "/chamados" : "/perfil";
+    }
+
     private static Map<String, Object> sessionPayload(HttpServletRequest request) {
         Map<String, Object> user = RequestHelper.getSessionUser(request);
         Map<String, Object> data = new LinkedHashMap<>();
@@ -305,6 +322,7 @@ public class AuthController extends Controller {
         u.put("primeiro_acesso", Sanitize.intVal(user.get("primeiro_acesso"), 0) == 1);
         data.put("authenticated", true);
         data.put("user", u);
+        data.put("redirect", homeFor(groups));
         return data;
     }
 

@@ -2095,6 +2095,37 @@
       ]
     }
   },
+  "/api/exam-catalog/{id}/delete": {
+    "post": {
+      "controller": "ExamScheduleController",
+      "action": "catalogDelete",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "admin"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "exames.catalogo.manage"
+      ]
+    }
+  },
+  "/api/exam-catalog/{id}/image": {
+    "get": {
+      "controller": "ExamScheduleController",
+      "action": "catalogImage",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      }
+    }
+  },
   "/api/portal/documents": {
     "get": {
       "controller": "PatientPortalController",

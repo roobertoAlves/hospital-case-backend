@@ -18,6 +18,7 @@ import utils.Sanitize;
 import utils.Validation;
 
 @WebServlet(name = "ExamScheduleController", urlPatterns = {"/api/exams", "/api/exams/*", "/api/exam-catalog", "/api/exam-catalog/*"})
+@javax.servlet.annotation.MultipartConfig(fileSizeThreshold = 512 * 1024, maxFileSize = 3 * 1024 * 1024, maxRequestSize = 4 * 1024 * 1024)
 public class ExamScheduleController extends Controller {
 
     private static final long serialVersionUID = 1L;
@@ -131,14 +132,88 @@ public class ExamScheduleController extends Controller {
         jsonSuccess(response, null, active ? "Exame reativado no catálogo." : "Exame desativado: não aparece mais para agendar ou solicitar.");
     }
 
+    /**
+     * Create/update. Accepts multipart/form-data (FormData with the fields and an optional "imagem"
+     * part) or JSON (optional "imagem_base64"). "remover_imagem=1" drops the current image.
+     */
     private void catalogSave(HttpServletRequest request, HttpServletResponse response, int id) throws IOException {
-        models.ExamCatalog.Result r = new models.ExamCatalog().save(id, getPayload(request), RequestHelper.getSessionUserId(request));
+        Map<String, Object> payload = getPayload(request);
+        byte[] image;
+        try {
+            image = imageFrom(request, payload);
+        } catch (utils.Uploads.TooLarge | IllegalArgumentException e) {
+            PatientController.respondErrors(response, Map.of("imagem", e instanceof utils.Uploads.TooLarge
+                    ? "A imagem pode ter até 3 MB." : "Imagem corrompida."));
+            return;
+        }
+        String imageError = image == null ? null : models.ExamCatalog.imageType(image) == null ? "Envie uma imagem JPG, PNG ou WEBP."
+                : image.length > models.ExamCatalog.MAX_IMAGE_BYTES ? "A imagem pode ter até 3 MB." : null;
+        if (imageError != null) {
+            PatientController.respondErrors(response, Map.of("imagem", imageError));
+            return;
+        }
+        int userId = RequestHelper.getSessionUserId(request);
+        models.ExamCatalog catalog = new models.ExamCatalog();
+        models.ExamCatalog.Result r = catalog.save(id, payload, userId);
         if (!r.ok()) {
             PatientController.respondErrors(response, r.errors());
             return;
         }
+        if (image != null) {
+            catalog.saveImage((int) r.id(), image, userId);
+        } else if ("1".equals(String.valueOf(payload.get("remover_imagem")))) {
+            catalog.removeImage((int) r.id(), userId);
+        }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("id_tipo_exame", r.id());
-        jsonSuccess(response, data, id > 0 ? "Exame atualizado." : "Exame cadastrado no catálogo.");
+        utils.JsonResponse.success(response, data, id > 0 ? "Exame atualizado." : "Exame cadastrado no catálogo.", id > 0 ? 200 : 201);
+    }
+
+    private static byte[] imageFrom(HttpServletRequest request, Map<String, Object> payload) throws IOException {
+        utils.Uploads.FilePart part = utils.Uploads.file(request, "imagem", models.ExamCatalog.MAX_IMAGE_BYTES);
+        if (part != null) {
+            return part.bytes();
+        }
+        Object b64 = payload.get("imagem_base64");
+        if (b64 == null || String.valueOf(b64).isBlank()) {
+            return null;
+        }
+        return java.util.Base64.getMimeDecoder().decode(utils.Base64Files.stripDataUriPrefix(String.valueOf(b64).trim()));
+    }
+
+    public void catalogDelete(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        int id = PatientController.routeId(request);
+        if (id <= 0 || !new models.ExamCatalog().exists(id)) {
+            notFound(response, "Exame não encontrado no catálogo.");
+            return;
+        }
+        String error = new models.ExamCatalog().delete(id, RequestHelper.getSessionUserId(request));
+        if (error != null) {
+            jsonError(response, 409, "ERR_IN_USE", error);
+            return;
+        }
+        jsonSuccess(response, null, "Exame excluído do catálogo.");
+    }
+
+    /**
+     * FileServlet of the catalog: any signed-in user (the SessionFilter already checked the session)
+     * gets the bytes; the file itself lives under WEB-INF and has no public URL.
+     */
+    public void catalogImage(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        if (RequestHelper.getSessionUserId(request) <= 0) {
+            jsonError(response, 401, "ERR_UNAUTHORIZED", "Faça login para ver as imagens do catálogo.");
+            return;
+        }
+        models.ExamCatalog.Image img = new models.ExamCatalog().image(PatientController.routeId(request));
+        if (img == null) {
+            notFound(response, "Este exame não tem imagem.");
+            return;
+        }
+        response.setContentType(img.mime());
+        response.setContentLength(img.bytes().length);
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader("Cache-Control", "private, max-age=300");
+        response.getOutputStream().write(img.bytes());
+        response.getOutputStream().flush();
     }
 }

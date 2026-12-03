@@ -19,6 +19,7 @@ import utils.RequestHelper;
  * routes (/api/portal/exam-results) reach this controller through the portal servlet.
  */
 @WebServlet(name = "ExamResultController", urlPatterns = {"/api/exam-results", "/api/exam-results/*"})
+@javax.servlet.annotation.MultipartConfig(fileSizeThreshold = 1024 * 1024, maxFileSize = 10 * 1024 * 1024, maxRequestSize = 62 * 1024 * 1024)
 public class ExamResultController extends Controller {
 
     private static final long serialVersionUID = 1L;
@@ -37,7 +38,18 @@ public class ExamResultController extends Controller {
             forbidden(response, "Só médicos e enfermagem cadastrados como profissionais registram resultados.");
             return;
         }
-        ExamResults.Result r = new ExamResults().register(professionalId, getPayload(request), RequestHelper.getSessionUserId(request));
+        Map<String, Object> payload = getPayload(request);
+        if (utils.Uploads.isMultipart(request)) {
+            // FormData: text fields come as parameters, files as parts named "anexos"
+            try {
+                payload.put("anexos", utils.Uploads.files(request, "anexos", ExamAttachment.MAX_BYTES).stream()
+                        .map(utils.Uploads.FilePart::asJson).toList());
+            } catch (utils.Uploads.TooLarge e) {
+                JsonResponse.error(response, 413, "ERR_VALIDATION", "Cada arquivo pode ter até 10 MB.", Map.of("anexos", e.getMessage()));
+                return;
+            }
+        }
+        ExamResults.Result r = new ExamResults().register(professionalId, payload, RequestHelper.getSessionUserId(request));
         if (!r.errors().isEmpty()) {
             JsonResponse.error(response, 422, "ERR_VALIDATION", r.error(), r.errors());
         } else if (r.error() != null) {

@@ -25,6 +25,7 @@ import utils.RequestHelper;
 import utils.Sanitize;
 
 @WebServlet(name = "PatientPortalController", urlPatterns = {"/api/public/*", "/api/portal/*"})
+@javax.servlet.annotation.MultipartConfig(fileSizeThreshold = 512 * 1024, maxFileSize = 5 * 1024 * 1024, maxRequestSize = 6 * 1024 * 1024)
 public class PatientPortalController extends Controller {
 
     private static final long serialVersionUID = 1L;
@@ -193,7 +194,8 @@ public class PatientPortalController extends Controller {
         data.put("exam_requests", p.openRequests(patientId));
         data.put("all_requests", new models.ExamRequest().ofPatient(patientId));
         data.put("medical_orders", new MedicalOrder().ofPatient(patientId));
-        data.put("types", Sql.list("SELECT t.id_tipo_exame, t.codigo, t.nome, t.categoria, t.duracao_min, t.preparo, t.exige_pedido, l.nome AS local "
+        data.put("types", Sql.list("SELECT t.id_tipo_exame, t.codigo, t.nome, t.categoria, t.duracao_min, t.preparo, t.descricao, t.exige_pedido, "
+                + "t.imagem_arquivo IS NOT NULL AS tem_imagem, l.nome AS local "
                 + "FROM tipos_exame t JOIN locais_exame l ON l.id_local = t.id_local WHERE t.ativo = 1 AND l.ativo = 1 ORDER BY t.categoria, t.nome"));
         data.put("today", Appointments.now().toLocalDate());
         jsonSuccess(response, data, null);
@@ -239,7 +241,19 @@ public class PatientPortalController extends Controller {
         if (patientId == null) {
             return;
         }
-        PatientPortal.Result r = new MedicalOrder().send(patientId, getPayload(request), RequestHelper.getSessionUserId(request));
+        Map<String, Object> payload = getPayload(request);
+        try {
+            // FormData (part "arquivo") or the older JSON with file_name + content (Base64)
+            utils.Uploads.FilePart f = utils.Uploads.file(request, "arquivo", 5L * 1024 * 1024);
+            if (f != null) {
+                payload.put("file_name", f.name());
+                payload.put("content", f.dataUri());
+            }
+        } catch (utils.Uploads.TooLarge e) {
+            JsonResponse.error(response, 422, "ERR_VALIDATION", "Arquivo maior que 5 MB.", Map.of("content", "Arquivo maior que 5 MB."));
+            return;
+        }
+        PatientPortal.Result r = new MedicalOrder().send(patientId, payload, RequestHelper.getSessionUserId(request));
         if (!r.ok()) {
             JsonResponse.error(response, 422, "ERR_VALIDATION", r.error(), r.errors());
             return;

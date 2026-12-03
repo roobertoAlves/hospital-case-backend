@@ -14,6 +14,7 @@ import utils.RequestHelper;
 import utils.Sanitize;
 
 @WebServlet(name = "ProfileController", urlPatterns = {"/api/profile"})
+@javax.servlet.annotation.MultipartConfig(fileSizeThreshold = 256 * 1024, maxFileSize = 2 * 1024 * 1024, maxRequestSize = 3 * 1024 * 1024)
 public class ProfileController extends Controller {
 
     private static final long serialVersionUID = 1L;
@@ -32,7 +33,15 @@ public class ProfileController extends Controller {
         String name       = Sanitize.string(RequestHelper.getParam(request, "nome", ""));
         String newPassword  = RequestHelper.getParam(request, "new_password", "");
         String confirmPassword  = RequestHelper.getParam(request, "confirm_password", "");
-        String photoBase64 = RequestHelper.getParam(request, "photo_base64", "");
+        String photoBase64;
+        try {
+            // FormData (part "foto") or the older JSON field photo_base64
+            utils.Uploads.FilePart photo = utils.Uploads.file(request, "foto", MAX_PHOTO_BYTES);
+            photoBase64 = photo != null ? photo.dataUri() : RequestHelper.getParam(request, "photo_base64", "");
+        } catch (utils.Uploads.TooLarge e) {
+            JsonResponse.error(response, 413, "ERR_INVALID_IMAGE", "A foto pode ter até 2 MB.");
+            return;
+        }
 
         if (name.isEmpty()) {
             JsonResponse.error(response, 400, "ERR_EMPTY_NAME", "O nome é obrigatório.");
