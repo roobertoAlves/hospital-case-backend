@@ -2132,5 +2132,126 @@
         "portal.paciente"
       ]
     }
+  },
+
+  "/api/patients/{id}/clinical-entries": {
+    "post": {
+      "controller": "ClinicalRecordController",
+      "action": "addEntry",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "prontuario.registrar"
+      ]
+    }
+  },
+
+  "/api/patients/{id}/emergency-access": {
+    "post": {
+      "controller": "ClinicalRecordController",
+      "action": "openEmergency",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "prontuario.emergencia"
+      ]
+    }
+  },
+
+  "/api/patients/{id}/access-log": {
+    "get": {
+      "controller": "ClinicalRecordController",
+      "action": "accessLog",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro",
+        "admin"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "auditoria.acessos.view"
+      ]
+    }
+  },
+
+  "/api/audit-log/emergency-access": {
+    "get": {
+      "controller": "ClinicalRecordController",
+      "action": "emergencies",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "admin"
+      ],
+      "permissions": [
+        "emergencia.revisar"
+      ]
+    }
+  },
+
+  "/api/audit-log/emergency-access/{id}/review": {
+    "post": {
+      "controller": "ClinicalRecordController",
+      "action": "reviewEmergency",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "admin"
+      ],
+      "permissions": [
+        "emergencia.revisar"
+      ]
+    }
+  },
+
+  "/api/portal/access-log": {
+    "get": {
+      "controller": "ClinicalRecordController",
+      "action": "portalAccessLog",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "paciente"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.paciente"
+      ]
+    }
   }
 }

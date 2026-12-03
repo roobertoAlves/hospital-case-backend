@@ -20,6 +20,18 @@ public final class ClinicalAccess {
     }
 
     public static boolean doctorCanAccessPatient(Connection conn, int doctorId, int patientId) throws SQLException {
+        return doctorHasCareLink(conn, doctorId, patientId) || dao.EmergencyAccessDAO.hasActive(conn, doctorId, patientId);
+    }
+
+    public static boolean doctorHasCareLink(int doctorId, int patientId) {
+        try (Connection conn = DBConnection.openConnection()) {
+            return doctorHasCareLink(conn, doctorId, patientId);
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not check the doctor's clinical link", e);
+        }
+    }
+
+    public static boolean doctorHasCareLink(Connection conn, int doctorId, int patientId) throws SQLException {
         return exists(conn,
                 "SELECT 1 FROM consultas WHERE id_medico = ? AND id_paciente = ? "
                         + "AND status IN ('aguardando_atendimento', 'em_atendimento', 'realizada') "

@@ -70,6 +70,18 @@ public final class Notifications {
                 null, userId);
     }
 
+    public static void emergencyAccess(String adminEmail, String adminName, String professional, String patient,
+                                       String reason, int userId) {
+        Map<String, Object> data = new java.util.HashMap<>();
+        data.put("email", adminEmail);
+        data.put("paciente", adminName);
+        send("prontuario.quebra_de_vidro", data, "Acesso de emergência a prontuário",
+                "<strong>" + esc(professional) + "</strong> abriu o prontuário de <strong>" + esc(patient)
+                        + "</strong> sem vínculo de atendimento, por " + domain.EmergencyAccess.HOURS + " horas.<br>"
+                        + "Justificativa: " + esc(reason) + "<br>Revise o acesso em Auditoria › Acessos de emergência.",
+                null, userId);
+    }
+
     public static void rejectedOrder(String email, String name, String reason, int userId) {
         Map<String, Object> data = new java.util.HashMap<>();
         data.put("email", email);
