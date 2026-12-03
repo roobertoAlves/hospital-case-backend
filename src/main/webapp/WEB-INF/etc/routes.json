@@ -2821,6 +2821,23 @@
   },
 
   "/api/finance/payroll/{id}": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "payrollStatement",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    },
     "post": {
       "controller": "FinanceController",
       "action": "adjustPayroll",

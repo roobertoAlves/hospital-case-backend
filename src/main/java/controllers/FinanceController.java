@@ -147,7 +147,16 @@ public class FinanceController extends Controller {
     }
 
     public void payroll(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        jsonSuccess(response, new Finance().payroll(month(request)), null);
+        jsonSuccess(response, new Finance().payroll(month(request), filters(request, "q", "vinculo", "status", "ordem"), page(request)), null);
+    }
+
+    public void payrollStatement(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        var found = new models.Payroll().statement(PatientController.routeId(request));
+        if (found.isEmpty()) {
+            notFound(response, "Item da folha não encontrado.");
+            return;
+        }
+        jsonSuccess(response, found.get(), null);
     }
 
     public void generatePayroll(HttpServletRequest request, HttpServletResponse response) throws IOException {

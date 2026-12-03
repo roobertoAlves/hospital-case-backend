@@ -593,20 +593,9 @@ public class Finance {
         return Result.done(professionalId);
     }
 
-    public Map<String, Object> payroll(String competence) {
-        String m = month(competence);
-        List<PayrollItem> items = new PayrollDAO().ofCompetence(m);
-        BigDecimal total = items.stream().map(PayrollItem::getNet).reduce(BigDecimal.ZERO, BigDecimal::add);
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("competencia", m);
-        out.put("itens", items.stream().map(PayrollItem::toMap).toList());
-        out.put("total", total);
-        out.put("abertas", items.stream().filter(i -> "aberta".equals(i.getStatus())).count());
-        out.put("sem_folha", Sql.number("SELECT COUNT(*) FROM profissionais p WHERE p.ativo = 1 AND (p.salario_base > 0 OR (p.repasse_pct > 0 "
-                + "AND EXISTS (SELECT 1 FROM lancamentos l JOIN consultas c ON c.id_consulta = l.id_origem WHERE l.origem = 'consulta' AND l.tipo = 'receber' "
-                + "AND l.status <> 'cancelado' AND c.id_medico = p.id_profissional AND l.competencia = ?))) "
-                + "AND NOT EXISTS (SELECT 1 FROM folha_pagamento f WHERE f.id_profissional = p.id_profissional AND f.competencia = ?)", m, m));
-        return out;
+    /** Month's payroll with cost analysis, trend and forecast (see {@link Payroll}). */
+    public Map<String, Object> payroll(String competence, Map<String, String> filters, utils.Page page) {
+        return new Payroll().overview(competence, filters, page);
     }
 
     /**

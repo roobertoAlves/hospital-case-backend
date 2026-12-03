@@ -243,4 +243,53 @@ class FinanceIntegrationTest {
         assertEquals(13, ((List<?>) detail.get("serie_semanal")).size());
         assertEquals(31, ((List<?>) detail.get("projecao_saldo")).size());
     }
+
+    @Test
+    @Order(10)
+    @SuppressWarnings("unchecked")
+    void payrollAnalysisAddsUpAndStatementsExplainTheNet() {
+        String m = YearMonth.from(Patient.today()).toString();
+        Map<String, Object> all = finance.payroll(m, Map.of(), utils.Page.of(1, 10));
+        Map<String, Object> r = (Map<String, Object>) all.get("resumo");
+        long count = Sql.number("SELECT COUNT(*) FROM folha_pagamento WHERE competencia = ?", m);
+        assertTrue(count > 0);
+        Map<String, Object> list = (Map<String, Object>) all.get("lista");
+        assertEquals(count, ((Number) list.get("total")).longValue());
+        assertEquals(Math.min(10, count), ((List<?>) list.get("itens")).size(), "paged");
+        assertEquals(0, dec(r.get("liquido")).compareTo(dec(Sql.one("SELECT SUM(liquido) AS v FROM folha_pagamento WHERE competencia = ?", m).get("v"))));
+        assertEquals(0, dec(r.get("fgts")).compareTo(dec(r.get("bruto_clt")).multiply(Payroll.FGTS).setScale(2, java.math.RoundingMode.HALF_UP)));
+        assertEquals(0, dec(r.get("custo_empresa")).compareTo(dec(r.get("bruto")).add(dec(r.get("fgts"))).add(dec(r.get("provisoes")))),
+                "cost = gross + FGTS + provisions");
+        assertEquals(0, dec(r.get("liquido")).compareTo(dec(r.get("pago")).add(dec(r.get("a_pagar")))));
+
+        List<Map<String, Object>> trend = (List<Map<String, Object>>) all.get("serie");
+        assertEquals(Payroll.TREND_MONTHS, trend.size());
+        assertEquals(0, dec(trend.get(trend.size() - 1).get("custo_empresa")).compareTo(dec(r.get("custo_empresa"))), "last trend point is this month");
+        Map<String, Object> next = (Map<String, Object>) all.get("previsao");
+        assertEquals(YearMonth.parse(m).plusMonths(1).toString(), next.get("competencia"));
+        assertTrue(dec(next.get("custo_empresa")).signum() > 0);
+
+        Map<String, Object> clt = finance.payroll(m, Map.of("vinculo", "clt"), utils.Page.of(1, 100));
+        List<Map<String, Object>> cltItems = (List<Map<String, Object>>) ((Map<String, Object>) clt.get("lista")).get("itens");
+        assertTrue(!cltItems.isEmpty() && cltItems.stream().allMatch(i -> "clt".equals(i.get("vinculo"))));
+        String name = String.valueOf(cltItems.get(0).get("profissional"));
+        Map<String, Object> byName = finance.payroll(m, Map.of("q", name.substring(0, 5).toUpperCase()), utils.Page.of(1, 100));
+        assertTrue(((Number) ((Map<String, Object>) byName.get("lista")).get("total")).intValue() >= 1, "search ignores case");
+
+        for (Map<String, Object> row : Sql.list("SELECT id_folha FROM folha_pagamento WHERE competencia = ? ORDER BY vinculo, repasse DESC", m)) {
+            Map<String, Object> s = new Payroll().statement(((Number) row.get("id_folha")).longValue()).orElseThrow();
+            Map<String, Object> item = (Map<String, Object>) s.get("item");
+            BigDecimal net = BigDecimal.ZERO;
+            for (Map<String, Object> l : (List<Map<String, Object>>) s.get("linhas")) {
+                net = net.add(dec(l.get("provento"))).subtract(dec(l.get("desconto")));
+            }
+            assertEquals(0, net.compareTo(dec(item.get("liquido"))), "statement lines add up to the net of " + item.get("profissional"));
+            BigDecimal shares = ((List<Map<String, Object>>) s.get("producao")).stream().map(p -> dec(p.get("repasse"))).reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (dec(item.get("repasse")).signum() > 0) {
+                assertEquals(0, shares.compareTo(dec(item.get("repasse"))), "production explains the doctor share");
+            }
+            assertEquals("clt".equals(item.get("vinculo")), dec(s.get("fgts")).signum() > 0);
+        }
+        assertTrue(new Payroll().statement(999_999).isEmpty());
+    }
 }
