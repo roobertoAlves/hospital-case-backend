@@ -1,15 +1,21 @@
 package models;
 
-import database.DBConnection;
+import config.ConnectionFactory;
+import dao.SpecialtyDAO;
 import database.Sql;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import utils.Sanitize;
 
+/**
+ * Business rules of specialties. Persistence goes through {@link SpecialtyDAO} and the
+ * {@link domain.Specialty} JavaBean, which validates its own fields.
+ */
 public class Specialty {
+
+    private final SpecialtyDAO dao = new SpecialtyDAO();
 
     public List<Map<String, Object>> list() {
         return Sql.list("SELECT e.id_especialidade, e.nome, e.descricao, e.ativo, "
@@ -21,41 +27,32 @@ public class Specialty {
     }
 
     public List<Map<String, Object>> active() {
-        return Sql.list("SELECT id_especialidade, nome FROM especialidades WHERE ativo = 1 ORDER BY nome");
+        return dao.findActive().stream().map(domain.Specialty::toMap).toList();
     }
 
     public Map<String, Object> byId(int id) {
-        return Sql.one("SELECT * FROM especialidades WHERE id_especialidade = ?", id);
+        return dao.findById((long) id).map(domain.Specialty::toMap).orElse(null);
     }
 
     public Map<String, String> save(int id, Map<String, Object> data, int loggedInUserId, long[] generatedId) {
-        Map<String, String> errors = new LinkedHashMap<>();
-        String name = text(data.get("nome"));
-        String description = text(data.get("descricao"));
-        if (name.length() < 3 || name.length() > 100) {
-            errors.put("nome", "Nome entre 3 e 100 caracteres.");
+        domain.Specialty s = new domain.Specialty();
+        if (id > 0) {
+            s.setId((long) id);
         }
-        if (description.length() > 255) {
-            errors.put("descricao", "Descrição com no máximo 255 caracteres.");
-        }
-        if (errors.isEmpty() && Sql.number("SELECT COUNT(*) FROM especialidades WHERE nome = ? AND id_especialidade <> ?", name, id) > 0) {
+        s.setName(text(data.get("nome")));
+        s.setDescription(text(data.get("descricao")));
+        Map<String, String> errors = s.validate();
+        if (errors.isEmpty() && dao.nameTaken(s.getName(), id)) {
             errors.put("nome", "Já existe uma especialidade com este nome.");
         }
         if (!errors.isEmpty()) {
             return errors;
         }
-        try (Connection conn = DBConnection.openConnection()) {
-            if (id > 0) {
-                Sql.execute(conn, "UPDATE especialidades SET nome = ?, descricao = ? WHERE id_especialidade = ?",
-                        name, description.isEmpty() ? null : description, id);
-                AuditLog.record(conn, loggedInUserId, "especialidade.atualizada", "especialidades", id, null, null, null);
-                generatedId[0] = id;
-            } else {
-                long newForm = Sql.insert(conn, "INSERT INTO especialidades (nome, descricao) VALUES (?, ?)",
-                        name, description.isEmpty() ? null : description);
-                AuditLog.record(conn, loggedInUserId, "especialidade.criada", "especialidades", newForm, null, null, null);
-                generatedId[0] = newForm;
-            }
+        try (Connection conn = ConnectionFactory.getConnection()) {
+            dao.save(conn, s);
+            AuditLog.record(conn, loggedInUserId, id > 0 ? "especialidade.atualizada" : "especialidade.criada",
+                    "especialidades", s.getId(), null, null, null);
+            generatedId[0] = s.getId();
         } catch (SQLException e) {
             if (Sql.isDuplicate(e)) {
                 errors.put("nome", "Já existe uma especialidade com este nome.");
@@ -75,7 +72,7 @@ public class Specialty {
                         + " nesta especialidade. Remarque ou cancele antes de inativar.";
             }
         }
-        Sql.execute("UPDATE especialidades SET ativo = ? WHERE id_especialidade = ?", active ? 1 : 0, id);
+        dao.setActive(id, active);
         return null;
     }
 

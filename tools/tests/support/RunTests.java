@@ -20,7 +20,7 @@ public final class RunTests {
         LauncherDiscoveryRequest order = LauncherDiscoveryRequestBuilder.request()
                 .selectors(packageName.isEmpty()
                         ? new org.junit.platform.engine.DiscoverySelector[] {
-                            selectPackage("controllers"), selectPackage("database"), selectPackage("models"),
+                            selectPackage("controllers"), selectPackage("dao"), selectPackage("database"), selectPackage("models"),
                             selectPackage("security"), selectPackage("utils")}
                         : new org.junit.platform.engine.DiscoverySelector[] {selectPackage(packageName)})
                 .build();
