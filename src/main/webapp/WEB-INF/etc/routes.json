@@ -2373,5 +2373,431 @@
         "portal.paciente"
       ]
     }
+  },
+  "/api/finance/dashboard": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "dashboard",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    }
+  },
+
+  "/api/finance/billing": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "bill",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.lancamentos"
+      ]
+    }
+  },
+
+  "/api/finance/prices": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "prices",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "savePrice",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.precos"
+      ]
+    }
+  },
+
+  "/api/finance/insurers": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "insurers",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "createInsurer",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.precos"
+      ]
+    }
+  },
+
+  "/api/finance/insurers/{id}": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "updateInsurer",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.precos"
+      ]
+    }
+  },
+
+  "/api/finance/entries": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "entries",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "createEntry",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.lancamentos"
+      ]
+    }
+  },
+
+  "/api/finance/entries/{id}/pay": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "payEntry",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.lancamentos"
+      ]
+    }
+  },
+
+  "/api/finance/entries/{id}/cancel": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "cancelEntry",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.lancamentos"
+      ]
+    }
+  },
+
+  "/api/finance/materials": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "materials",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "createMaterial",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.materiais"
+      ]
+    }
+  },
+
+  "/api/finance/materials/usage": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "recordUsage",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.materiais"
+      ]
+    }
+  },
+
+  "/api/finance/materials/{id}": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "updateMaterial",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.materiais"
+      ]
+    }
+  },
+
+  "/api/finance/staff": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "staff",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    }
+  },
+
+  "/api/finance/staff/{id}": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "saveCompensation",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    }
+  },
+
+  "/api/finance/payroll": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "payroll",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "generatePayroll",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    }
+  },
+
+  "/api/finance/payroll/{id}": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "adjustPayroll",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    }
+  },
+
+  "/api/finance/payroll/{id}/pay": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "payPayroll",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    }
+  },
+
+  "/api/patients/insurers": {
+    "get": {
+      "controller": "PatientController",
+      "action": "insurers",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "recepcionista",
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "pacientes.view"
+      ]
+    }
   }
 }

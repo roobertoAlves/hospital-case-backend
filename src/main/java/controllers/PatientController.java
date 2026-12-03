@@ -95,6 +95,11 @@ public class PatientController extends Controller {
         jsonSuccess(response, null, active ? "Paciente reativado." : "Paciente inativado.");
     }
 
+    /** Active convênios for the patient form (names only; prices stay in Financeiro). */
+    public void insurers(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        jsonSuccess(response, Map.of("convenios", database.Sql.list("SELECT id_convenio, nome FROM convenios WHERE ativo = 1 ORDER BY nome")), null);
+    }
+
     public void search(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String q = RequestHelper.getParam(request, "q", "").trim();
         if (q.length() < 2) {
