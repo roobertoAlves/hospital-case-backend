@@ -173,9 +173,74 @@ class FinanceIntegrationTest {
         Finance.Result mat = finance.saveMaterial(null, Map.of("nome", "Compressa cirúrgica", "categoria", "Cirúrgico", "unidade", "pct", "custo_unitario", "4,75"), null);
         assertTrue(mat.ok(), String.valueOf(mat.errors()));
         assertFalse(finance.saveMaterial(null, Map.of("nome", "Compressa cirúrgica", "custo_unitario", "1"), null).ok(), "unique name");
+        assertFalse(finance.recordUsage(Map.of("id_material", mat.id(), "quantidade", "3"), null).ok(), "no stock yet");
+        Stock stock = new Stock();
+        assertTrue(stock.entry(mat.id(), Map.of("quantidade", "10", "gerar_conta", "false"), null).ok());
         assertTrue(finance.recordUsage(Map.of("id_material", mat.id(), "quantidade", "3"), null).ok());
-        Map<String, Object> usage = finance.materials(YearMonth.from(Patient.today()).toString());
-        assertTrue(((List<?>) usage.get("materiais")).stream().anyMatch(x -> "Compressa cirúrgica".equals(((Map<?, ?>) x).get("nome"))
-                && dec(((Map<?, ?>) x).get("custo_usado")).compareTo(new BigDecimal("14.25")) == 0));
+        List<Map<String, Object>> month = finance.materialsOfMonth(YearMonth.from(Patient.today()).toString());
+        assertTrue(month.stream().anyMatch(x -> "Compressa cirúrgica".equals(x.get("nome"))
+                && dec(x.get("custo_usado")).compareTo(new BigDecimal("14.25")) == 0 && dec(x.get("estoque_atual")).compareTo(BigDecimal.valueOf(7)) == 0));
+    }
+
+    @Test
+    @Order(8)
+    void stockMovementsExplainTheBalance() {
+        long id = Sql.number("SELECT id_material FROM materiais WHERE nome = 'Compressa cirúrgica'");
+        Stock stock = new Stock();
+        Finance.Result entry = stock.entry(id, Map.of("quantidade", "10", "custo_unitario", "5,75", "fornecedor", "Distribuidora Teste",
+                "documento", "123", "vencimento", Patient.today().plusDays(20).toString()), null);
+        assertTrue(entry.ok(), String.valueOf(entry.errors()));
+        Map<String, Object> mat = Sql.one("SELECT estoque_atual, custo_unitario FROM materiais WHERE id_material = ?", id);
+        assertEquals(0, BigDecimal.valueOf(17).compareTo(dec(mat.get("estoque_atual"))));
+        assertEquals(0, new BigDecimal("5.34").compareTo(dec(mat.get("custo_unitario"))), "weighted average: (7 x 4.75 + 10 x 5.75) / 17");
+        Map<String, Object> payable = Sql.one("SELECT l.valor, l.categoria, l.status FROM estoque_movimentos e JOIN lancamentos l ON l.id_lancamento = e.id_lancamento "
+                + "WHERE e.id_movimento = ?", entry.id());
+        assertEquals(0, new BigDecimal("57.50").compareTo(dec(payable.get("valor"))));
+        assertEquals("material", payable.get("categoria"));
+
+        assertFalse(stock.inventory(id, Map.of("quantidade_contada", "15", "motivo", "x"), null).ok(), "reason required");
+        assertTrue(stock.inventory(id, Map.of("quantidade_contada", "15", "motivo", "Duas unidades vencidas descartadas"), null).ok());
+        assertEquals(0, stock.inventory(id, Map.of("quantidade_contada", "15", "motivo", "Contagem igual ao saldo"), null).id(), "nothing to adjust");
+        assertFalse(finance.recordUsage(Map.of("id_material", id, "quantidade", "16"), null).ok(), "cannot use more than the shelf has");
+
+        BigDecimal sum = dec(Sql.one("SELECT COALESCE(SUM(quantidade), 0) AS s FROM estoque_movimentos WHERE id_material = ?", id).get("s"));
+        assertEquals(0, BigDecimal.valueOf(15).compareTo(sum), "movements add up to the balance");
+        Map<String, Object> last = Sql.one("SELECT saldo_apos FROM estoque_movimentos WHERE id_material = ? ORDER BY id_movimento DESC LIMIT 1", id);
+        assertEquals(0, BigDecimal.valueOf(15).compareTo(dec(last.get("saldo_apos"))));
+    }
+
+    @Test
+    @Order(9)
+    void demoStockHasHistoryAndEveryForecastSituation() {
+        assertTrue(Sql.number("SELECT COUNT(DISTINCT DATE(registrado_em)) FROM consumo_materiais WHERE registrado_em >= CURDATE() - INTERVAL 90 DAY") >= 80,
+                "about four months of daily usage for the forecast");
+        assertEquals(0, Sql.number("SELECT COUNT(*) FROM materiais m WHERE m.estoque_atual <> (SELECT COALESCE(SUM(e.quantidade), 0) "
+                + "FROM estoque_movimentos e WHERE e.id_material = m.id_material)"), "every balance is explained by its movements");
+
+        Map<String, Object> page1 = finance.materials("", Map.of("ordem", "urgencia"), utils.Page.of(1, 10));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> list = (Map<String, Object>) page1.get("lista");
+        assertEquals(10, ((List<?>) list.get("itens")).size());
+        assertTrue(((Number) list.get("total")).intValue() > 10);
+        assertEquals(2, list.get("paginas"));
+        @SuppressWarnings("unchecked")
+        Map<String, Integer> byStatus = (Map<String, Integer>) ((Map<String, Object>) page1.get("resumo")).get("por_situacao");
+        for (String s : List.of("sem_estoque", "critico", "ok")) {
+            assertTrue(byStatus.get(s) > 0, "demo shows " + s + ": " + byStatus);
+        }
+        @SuppressWarnings("unchecked")
+        Map<String, Object> first = ((List<Map<String, Object>>) list.get("itens")).get(0);
+        assertEquals("sem_estoque", first.get("situacao"), "most urgent first");
+
+        Map<String, Object> toBuy = finance.materials("", Map.of("situacao", "comprar"), utils.Page.of(1, 100));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> items = (List<Map<String, Object>>) ((Map<String, Object>) toBuy.get("lista")).get("itens");
+        assertTrue(items.stream().allMatch(i -> Stock.TO_BUY.contains(i.get("situacao")) && ((Number) i.get("compra_sugerida")).doubleValue() > 0));
+
+        long id = ((Number) first.get("id_material")).longValue();
+        Map<String, Object> detail = new Stock().detail(id, utils.Page.of(1, 10)).orElseThrow();
+        assertEquals(90, ((List<?>) detail.get("serie_diaria")).size());
+        assertEquals(13, ((List<?>) detail.get("serie_semanal")).size());
+        assertEquals(31, ((List<?>) detail.get("projecao_saldo")).size());
     }
 }

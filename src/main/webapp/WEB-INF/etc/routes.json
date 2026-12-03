@@ -2683,6 +2683,14 @@
   },
 
   "/api/finance/materials/{id}": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "material",
+      "session": {"required": true, "keys": ["id_usuario"]},
+      "groups": ["financeiro"],
+      "strictGroup": true,
+      "permissions": ["financeiro.view"]
+    },
     "post": {
       "controller": "FinanceController",
       "action": "updateMaterial",
@@ -2699,6 +2707,39 @@
       "permissions": [
         "financeiro.materiais"
       ]
+    }
+  },
+
+  "/api/finance/materials/{id}/movements": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "stockMovements",
+      "session": {"required": true, "keys": ["id_usuario"]},
+      "groups": ["financeiro"],
+      "strictGroup": true,
+      "permissions": ["financeiro.view"]
+    }
+  },
+
+  "/api/finance/materials/{id}/entry": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "stockEntry",
+      "session": {"required": true, "keys": ["id_usuario"]},
+      "groups": ["financeiro"],
+      "strictGroup": true,
+      "permissions": ["financeiro.materiais"]
+    }
+  },
+
+  "/api/finance/materials/{id}/inventory": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "stockInventory",
+      "session": {"required": true, "keys": ["id_usuario"]},
+      "groups": ["financeiro"],
+      "strictGroup": true,
+      "permissions": ["financeiro.materiais"]
     }
   },
 

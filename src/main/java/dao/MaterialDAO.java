@@ -44,24 +44,42 @@ public class MaterialDAO extends AbstractDAO<Material> {
         m.setUnit(rs.getString("unidade"));
         m.setUnitCost(rs.getBigDecimal("custo_unitario"));
         m.setActive(rs.getInt("ativo") == 1);
-        if (rs.getMetaData().getColumnCount() > 6) {
+        m.setStock(rs.getBigDecimal("estoque_atual"));
+        m.setMinStock(rs.getBigDecimal("estoque_minimo"));
+        m.setLeadTimeDays(rs.getInt("prazo_reposicao_dias"));
+        m.setTargetCoverageDays(rs.getInt("cobertura_alvo_dias"));
+        if (hasColumn(rs, "qtd_usada")) {
             m.setUsedQuantity(rs.getBigDecimal("qtd_usada"));
             m.setUsedCost(rs.getBigDecimal("custo_usado"));
         }
         return m;
     }
 
+    private static boolean hasColumn(ResultSet rs, String label) throws SQLException {
+        java.sql.ResultSetMetaData meta = rs.getMetaData();
+        for (int i = 1; i <= meta.getColumnCount(); i++) {
+            if (label.equalsIgnoreCase(meta.getColumnLabel(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The stock balance is not written here: it only changes through stock movements (see models.Stock). */
     @Override
     protected Material insert(Connection conn, Material m) throws SQLException {
-        m.setId(insertKey(conn, "INSERT INTO materiais (nome, categoria, unidade, custo_unitario, ativo) VALUES (?, ?, ?, ?, ?)",
-                m.getName(), m.getCategory(), m.getUnit(), m.getUnitCost(), m.isActive()));
+        m.setId(insertKey(conn, "INSERT INTO materiais (nome, categoria, unidade, custo_unitario, ativo, estoque_minimo, prazo_reposicao_dias, cobertura_alvo_dias) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                m.getName(), m.getCategory(), m.getUnit(), m.getUnitCost(), m.isActive(), m.getMinStock(), m.getLeadTimeDays(), m.getTargetCoverageDays()));
         return m;
     }
 
     @Override
     protected boolean update(Connection conn, Material m) throws SQLException {
-        return execute(conn, "UPDATE materiais SET nome = ?, categoria = ?, unidade = ?, custo_unitario = ?, ativo = ? WHERE id_material = ?",
-                m.getName(), m.getCategory(), m.getUnit(), m.getUnitCost(), m.isActive(), m.getId()) > 0;
+        return execute(conn, "UPDATE materiais SET nome = ?, categoria = ?, unidade = ?, custo_unitario = ?, ativo = ?, estoque_minimo = ?, "
+                + "prazo_reposicao_dias = ?, cobertura_alvo_dias = ? WHERE id_material = ?",
+                m.getName(), m.getCategory(), m.getUnit(), m.getUnitCost(), m.isActive(), m.getMinStock(), m.getLeadTimeDays(),
+                m.getTargetCoverageDays(), m.getId()) > 0;
     }
 
     @Override

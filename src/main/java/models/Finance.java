@@ -480,18 +480,15 @@ public class Finance {
 
     // ---- materials -----------------------------------------------------------------------
 
-    public Map<String, Object> materials(String competence) {
+    /** Stock and forecast screen (see {@link Stock#overview}). */
+    public Map<String, Object> materials(String competence, Map<String, String> filters, utils.Page page) {
+        return new Stock().overview(competence, filters, page);
+    }
+
+    /** Every material of the month, no paging (kept for reports and tests). */
+    public List<Map<String, Object>> materialsOfMonth(String competence) {
         YearMonth ym = YearMonth.parse(month(competence));
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("competencia", ym.toString());
-        out.put("materiais", new MaterialDAO().withUsage(ym.atDay(1), ym.plusMonths(1).atDay(1)).stream().map(Material::toMap).toList());
-        out.put("por_profissional", Sql.list("SELECT p.id_profissional, p.nome, p.tipo, COUNT(DISTINCT c.id_consulta) AS atendimentos, "
-                + "SUM(c.quantidade * c.custo_unitario) AS custo FROM consumo_materiais c JOIN profissionais p ON p.id_profissional = c.id_profissional "
-                + "WHERE c.registrado_em >= ? AND c.registrado_em < ? GROUP BY p.id_profissional, p.nome, p.tipo ORDER BY custo DESC",
-                ym.atDay(1).atStartOfDay(), ym.plusMonths(1).atDay(1).atStartOfDay()));
-        out.put("por_setor", Sql.list("SELECT setor, SUM(quantidade * custo_unitario) AS custo FROM consumo_materiais WHERE registrado_em >= ? AND registrado_em < ? "
-                + "GROUP BY setor ORDER BY custo DESC", ym.atDay(1).atStartOfDay(), ym.plusMonths(1).atDay(1).atStartOfDay()));
-        return out;
+        return new MaterialDAO().withUsage(ym.atDay(1), ym.plusMonths(1).atDay(1)).stream().map(Material::toMap).toList();
     }
 
     public Result saveMaterial(Long id, Map<String, Object> p, Integer userId) {
@@ -524,6 +521,18 @@ public class Finance {
         if (p.containsKey("ativo")) {
             m.setActive(bool(p.get("ativo"), true));
         }
+        if (p.containsKey("estoque_minimo")) {
+            BigDecimal min = str(p.get("estoque_minimo")).isEmpty() ? BigDecimal.ZERO : dec(p.get("estoque_minimo"));
+            m.setMinStock(min == null ? BigDecimal.valueOf(-1) : min);
+        }
+        if (p.containsKey("prazo_reposicao_dias")) {
+            Long days = lng(p.get("prazo_reposicao_dias"));
+            m.setLeadTimeDays(days == null ? -1 : days.intValue());
+        }
+        if (p.containsKey("cobertura_alvo_dias")) {
+            Long days = lng(p.get("cobertura_alvo_dias"));
+            m.setTargetCoverageDays(days == null ? -1 : days.intValue());
+        }
         Map<String, String> e = m.validate();
         if (e.isEmpty() && dao.nameTaken(m.getName(), m.getId())) {
             e.put("nome", "Já existe um material com esse nome.");
@@ -541,37 +550,9 @@ public class Finance {
         return Result.done(m.getId());
     }
 
-    /** Records material used (cost frozen at today's unit cost). */
+    /** Records material used and lowers the stock (cost frozen at today's unit cost). */
     public Result recordUsage(Map<String, Object> p, Integer userId) {
-        Long material = lng(p.get("id_material"));
-        BigDecimal qty = dec(p.get("quantidade"));
-        Long professional = lng(p.get("id_profissional"));
-        String sector = str(p.get("setor")).isEmpty() ? "Ambulatório" : str(p.get("setor"));
-        Map<String, String> e = new LinkedHashMap<>();
-        Optional<Material> m = material == null ? Optional.empty() : new MaterialDAO().findById(material);
-        if (m.isEmpty() || !m.get().isActive()) {
-            e.put("id_material", "Escolha um material ativo.");
-        }
-        if (qty == null || qty.signum() <= 0 || qty.compareTo(BigDecimal.valueOf(10000)) > 0) {
-            e.put("quantidade", "Quantidade entre 0 e 10.000.");
-        }
-        if (professional != null && professional > 0 && Sql.number("SELECT COUNT(*) FROM profissionais WHERE id_profissional = ?", professional) == 0) {
-            e.put("id_profissional", "Profissional não encontrado.");
-        }
-        if (sector.length() > 60) {
-            e.put("setor", "Setor com até 60 caracteres.");
-        }
-        if (!e.isEmpty()) {
-            return Result.invalid(e);
-        }
-        try (Connection conn = ConnectionFactory.getConnection()) {
-            long id = Sql.insert(conn, "INSERT INTO consumo_materiais (id_material, quantidade, custo_unitario, id_profissional, setor) VALUES (?, ?, ?, ?, ?)",
-                    material, qty, m.get().getUnitCost(), professional != null && professional > 0 ? professional : null, sector);
-            AuditLog.record(conn, userId, "financeiro.material.consumo", "consumo_materiais", id, null, m.get().getName() + " x" + qty, null);
-            return Result.done(id);
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Falha ao registrar consumo", ex);
-        }
+        return new Stock().usage(p, userId);
     }
 
     // ---- staff pay and payroll -----------------------------------------------------------

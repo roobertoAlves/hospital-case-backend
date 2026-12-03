@@ -86,8 +86,43 @@ public class FinanceController extends Controller {
                 "Lançamento cancelado.");
     }
 
+    static utils.Page page(HttpServletRequest request) {
+        return utils.Page.of(RequestHelper.getParam(request, "pagina", "1"), RequestHelper.getParam(request, "por_pagina", ""));
+    }
+
+    static Map<String, String> filters(HttpServletRequest request, String... names) {
+        Map<String, String> f = new java.util.HashMap<>();
+        for (String n : names) {
+            f.put(n, RequestHelper.getParam(request, n, "").trim());
+        }
+        return f;
+    }
+
     public void materials(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        jsonSuccess(response, new Finance().materials(month(request)), null);
+        jsonSuccess(response, new Finance().materials(month(request), filters(request, "q", "categoria", "situacao", "ordem"), page(request)), null);
+    }
+
+    public void material(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        var found = new models.Stock().detail(PatientController.routeId(request), page(request));
+        if (found.isEmpty()) {
+            notFound(response, "Material não encontrado.");
+            return;
+        }
+        jsonSuccess(response, found.get(), null);
+    }
+
+    public void stockMovements(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        jsonSuccess(response, new models.Stock().movements(PatientController.routeId(request), page(request)), null);
+    }
+
+    public void stockEntry(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        reply(response, new models.Stock().entry(PatientController.routeId(request), getPayload(request), user(request)),
+                "Entrada registrada. O estoque e o custo médio foram atualizados.");
+    }
+
+    public void stockInventory(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        Finance.Result r = new models.Stock().inventory(PatientController.routeId(request), getPayload(request), user(request));
+        reply(response, r, r.ok() && r.id() == 0 ? "A contagem confere com o saldo: nada a ajustar." : "Inventário registrado e saldo ajustado.");
     }
 
     public void createMaterial(HttpServletRequest request, HttpServletResponse response) throws IOException {
