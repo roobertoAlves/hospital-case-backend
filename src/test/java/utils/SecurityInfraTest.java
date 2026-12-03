@@ -41,6 +41,21 @@ class SecurityInfraTest {
     }
 
     @Test
+    void swaggerPageGetsItsOwnPolicyOnlyUnderSwagger() {
+        FakeHttp.Response swagger = FakeHttp.response();
+        SecurityHeadersFilter.apply(FakeHttp.request("GET", "/app/swagger/index.html", null, null, null), swagger.proxy);
+        String csp = swagger.headers.get("Content-Security-Policy");
+        assertTrue(csp.contains("script-src 'self'"));
+        assertFalse(csp.contains("unsafe-eval"), "nenhum script dinâmico");
+        assertTrue(csp.contains("frame-ancestors 'none'"));
+
+        FakeHttp.Response api = FakeHttp.response();
+        SecurityHeadersFilter.apply(FakeHttp.request("GET", "/app/api/swagger-like", null, null, null), api.proxy);
+        assertTrue(api.headers.get("Content-Security-Policy").startsWith("default-src 'none'; frame-ancestors"));
+        assertEquals("no-store", api.headers.get("Cache-Control"));
+    }
+
+    @Test
     void corsReturnsSingleAllowedOrigin() {
         assertEquals("https://a.test", Router.resolveAllowedOrigin(List.of("https://a.test", "https://b.test"), "https://a.test"));
         assertNull(Router.resolveAllowedOrigin(List.of("https://a.test"), "https://evil.test"));

@@ -1320,6 +1320,15 @@
       ]
     }
   },
+  "/api/docs/openapi.json": {
+    "get": {
+      "controller": "DocsController",
+      "action": "openapi",
+      "session": {
+        "required": false
+      }
+    }
+  },
   "/api/public/catalog": {
     "get": {
       "controller": "PatientPortalController",
