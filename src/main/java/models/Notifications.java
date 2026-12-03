@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import mail.Mail;
-import utils.Config;
 import utils.Sanitize;
 
 public final class Notifications {
@@ -101,8 +100,7 @@ public final class Notifications {
         String html = "<div style='font-family:Arial,sans-serif;max-width:560px'>"
                 + "<p>Olá, " + esc(data.get("paciente")) + ".</p><p>" + message + "</p>"
                 + "<p style='color:#55595c;font-size:13px'>Mensagem automática. Em caso de dúvida, fale com a recepção.</p></div>";
-        boolean simulated = Config.getBoolean("mail.simulate_in_dev", false)
-                && Config.getString("mail.password", "").isEmpty();
+        boolean simulated = Mail.willSimulate();
         String status;
         String error = null;
         try {
