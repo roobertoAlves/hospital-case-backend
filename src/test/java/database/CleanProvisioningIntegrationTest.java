@@ -50,7 +50,7 @@ class CleanProvisioningIntegrationTest {
             ps.setString(2, temporaryDatabase);
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
-                assertEquals(14, rs.getInt(1), "triggers do script.sql (10), da migracao 004 (2) e da 013 (2)");
+                assertEquals(16, rs.getInt(1), "triggers do script.sql (10), da migracao 004 (2), da 013 (2) e da 014 (2)");
                 assertEquals(1, rs.getInt(2), "as migracoes tambem rodam numa instalacao do zero");
                 assertEquals(Migrations.listFiles().size(), rs.getInt(3), "todas as migracoes registradas");
             }

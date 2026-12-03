@@ -2253,5 +2253,125 @@
         "portal.paciente"
       ]
     }
+  },
+
+  "/api/exam-results/worklist": {
+    "get": {
+      "controller": "ExamResultController",
+      "action": "worklist",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "exames.resultado.registrar"
+      ]
+    }
+  },
+
+  "/api/exam-results": {
+    "post": {
+      "controller": "ExamResultController",
+      "action": "register",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "exames.resultado.registrar"
+      ]
+    }
+  },
+
+  "/api/exam-results/{id}/release": {
+    "post": {
+      "controller": "ExamResultController",
+      "action": "release",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "exames.resultado.liberar"
+      ]
+    }
+  },
+
+  "/api/exam-results/attachments/{id}": {
+    "get": {
+      "controller": "ExamResultController",
+      "action": "attachment",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true
+    }
+  },
+
+  "/api/portal/exam-results": {
+    "get": {
+      "controller": "ExamResultController",
+      "action": "portalList",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "paciente"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.paciente"
+      ]
+    }
+  },
+
+  "/api/portal/exam-results/attachments/{id}": {
+    "get": {
+      "controller": "ExamResultController",
+      "action": "portalAttachment",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "paciente"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.paciente"
+      ]
+    }
   }
 }

@@ -68,6 +68,11 @@ public class ClinicalEntryDAO extends AbstractDAO<ClinicalEntry> {
         return e;
     }
 
+    /** Insert inside the caller's transaction (e.g. together with an exam result). */
+    public ClinicalEntry insertIn(Connection conn, ClinicalEntry e) throws SQLException {
+        return insert(conn, e);
+    }
+
     @Override
     protected boolean update(Connection conn, ClinicalEntry e) {
         throw new UnsupportedOperationException("Clinical entries are immutable; add a new entry instead.");

@@ -81,6 +81,31 @@ public final class Notifications {
                 null, userId);
     }
 
+    public static void examResultToDoctor(String doctorEmail, String doctorName, String patient, String exam,
+                                          String performer, String conclusion, boolean critical, int userId) {
+        Map<String, Object> data = new java.util.HashMap<>();
+        data.put("email", doctorEmail);
+        data.put("paciente", doctorName);
+        send(critical ? "exame.resultado_critico" : "exame.resultado_medico", data,
+                (critical ? "URGENTE: valor crítico em " : "Resultado disponível: ") + exam,
+                (critical ? "<strong style='color:#b42318'>Valor crítico.</strong> " : "")
+                        + "O exame <strong>" + esc(exam) + "</strong> que você pediu para <strong>" + esc(patient)
+                        + "</strong> foi laudado por " + esc(performer) + "."
+                        + (conclusion != null ? "<br>Conclusão: " + esc(conclusion) : "")
+                        + "<br>Veja o laudo e as imagens no histórico do paciente.",
+                null, userId);
+    }
+
+    public static void examResultToPatient(String email, String name, String exam, int userId) {
+        Map<String, Object> data = new java.util.HashMap<>();
+        data.put("email", email);
+        data.put("paciente", name);
+        send("exame.resultado_paciente", data, "Resultado de exame disponível",
+                "O resultado do seu exame <strong>" + esc(exam) + "</strong> está disponível no portal do paciente, "
+                        + "em Minha saúde › Resultados de exames. Leve-o à sua próxima consulta.",
+                null, userId);
+    }
+
     public static void rejectedOrder(String email, String name, String reason, int userId) {
         Map<String, Object> data = new java.util.HashMap<>();
         data.put("email", email);

@@ -43,6 +43,10 @@ public class ClinicalRecord {
         ACTION_LABELS.put("atestado.leitura", "Abriu o atestado");
         ACTION_LABELS.put("exame.resultado.leitura", "Abriu o resultado de exame");
         ACTION_LABELS.put("exame.resultado.anexado", "Anexou resultado de exame");
+        ACTION_LABELS.put("exame.resultado.liberado", "Liberou o resultado no portal");
+        ACTION_LABELS.put("exame.anexo.leitura", "Abriu imagem/PDF do exame");
+        ACTION_LABELS.put("exame.anexo.negado", "Tentou abrir anexo de exame (negado)");
+        ACTION_LABELS.put("portal.resultados", "O paciente consultou seus resultados de exame");
         ACTION_LABELS.put("portal.acessos", "O paciente consultou quem acessou seus dados");
     }
 

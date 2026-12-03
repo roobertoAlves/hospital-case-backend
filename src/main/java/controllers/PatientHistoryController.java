@@ -51,6 +51,7 @@ public class PatientHistoryController extends Controller {
             data.put("allergies", new Encounter().allergies(patientId));
             data.put("background", new models.PatientBackground().of(patientId));
             data.put("triages", new Triage().ofPatient(patientId));
+            data.put("exam_results", new models.ExamResults().ofPatient(patientId));
         }
         if (level == AccessLevel.DOCTOR) {
             data.put("medical_records", new Encounter().patientMedicalRecords(patientId));

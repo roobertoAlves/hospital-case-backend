@@ -16,7 +16,9 @@ public class ExamRequest {
     private static final String SCHEDULING = "(SELECT a.data_hora FROM exames_agendados a WHERE a.id_solicitacao = e.id_exame "
             + "AND a.status <> 'cancelado' ORDER BY a.data_hora DESC LIMIT 1) AS agendado_para, "
             + "(SELECT a.status FROM exames_agendados a WHERE a.id_solicitacao = e.id_exame "
-            + "AND a.status <> 'cancelado' ORDER BY a.data_hora DESC LIMIT 1) AS status_agendamento ";
+            + "AND a.status <> 'cancelado' ORDER BY a.data_hora DESC LIMIT 1) AS status_agendamento, "
+            + "(SELECT r.id_resultado FROM resultados_exame r LEFT JOIN exames_agendados a ON a.id_exame_agendado = r.id_exame_agendado "
+            + "WHERE r.id_solicitacao = e.id_exame OR a.id_solicitacao = e.id_exame ORDER BY r.registrado_em DESC LIMIT 1) AS id_resultado ";
 
     public Result request(int appointmentId, int doctorId, Map<String, Object> data, int userId) {
         int typeId = Sanitize.intVal(data.get("id_tipo_exame"), 0);
