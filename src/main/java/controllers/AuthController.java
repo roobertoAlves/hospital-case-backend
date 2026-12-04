@@ -290,6 +290,9 @@ public class AuthController extends Controller {
         if (groups.contains("paciente")) {
             return "/minha-saude";
         }
+        if (groups.contains("fornecedor")) {
+            return "/fornecedor";
+        }
         if (groups.stream().anyMatch(List.of("admin", "recepcionista", "enfermeiro", "medico")::contains)) {
             return "/painel";
         }

@@ -295,16 +295,7 @@ public class Stock {
         try (Connection conn = ConnectionFactory.getConnection()) {
             conn.setAutoCommit(false);
             try {
-                Map<String, Object> cur = Sql.one(conn, "SELECT estoque_atual, custo_unitario FROM materiais WHERE id_material = ? FOR UPDATE", id);
-                BigDecimal before = Finance.money(cur.get("estoque_atual"));
-                BigDecimal oldCost = Finance.money(cur.get("custo_unitario"));
-                BigDecimal after = before.add(qty);
-                BigDecimal avgCost = before.signum() <= 0 ? unitCost
-                        : before.multiply(oldCost).add(qty.multiply(unitCost)).divide(after, 2, RoundingMode.HALF_UP);
-                Sql.execute(conn, "UPDATE materiais SET estoque_atual = ?, custo_unitario = ? WHERE id_material = ?", after, costGiven ? avgCost : oldCost, id);
-                long movement = Sql.insert(conn, "INSERT INTO estoque_movimentos (id_material, tipo, quantidade, saldo_apos, custo_unitario, fornecedor, documento, "
-                        + "motivo, registrado_por) VALUES (?, 'entrada', ?, ?, ?, ?, ?, 'Compra recebida', ?)", id, qty, after, unitCost,
-                        supplier.isEmpty() ? null : supplier, document.isEmpty() ? null : document, userId);
+                long movement = receive(conn, id, qty, unitCost, costGiven, supplier, document, "Compra recebida", userId);
                 Long entryId = null;
                 if (payable) {
                     BigDecimal total = qty.multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
@@ -326,6 +317,24 @@ public class Stock {
         } catch (SQLException ex) {
             throw new IllegalStateException("Falha ao registrar a entrada", ex);
         }
+    }
+
+    /**
+     * Adds stock inside the caller's transaction: locks the material, updates the balance and the
+     * weighted average cost (when the cost is known) and writes the 'entrada' movement.
+     */
+    static long receive(Connection conn, long id, BigDecimal qty, BigDecimal unitCost, boolean costGiven, String supplier, String document,
+            String reason, Integer userId) throws SQLException {
+        Map<String, Object> cur = Sql.one(conn, "SELECT estoque_atual, custo_unitario FROM materiais WHERE id_material = ? FOR UPDATE", id);
+        BigDecimal before = Finance.money(cur.get("estoque_atual"));
+        BigDecimal oldCost = Finance.money(cur.get("custo_unitario"));
+        BigDecimal after = before.add(qty);
+        BigDecimal avgCost = before.signum() <= 0 ? unitCost
+                : before.multiply(oldCost).add(qty.multiply(unitCost)).divide(after, 2, RoundingMode.HALF_UP);
+        Sql.execute(conn, "UPDATE materiais SET estoque_atual = ?, custo_unitario = ? WHERE id_material = ?", after, costGiven ? avgCost : oldCost, id);
+        return Sql.insert(conn, "INSERT INTO estoque_movimentos (id_material, tipo, quantidade, saldo_apos, custo_unitario, fornecedor, documento, "
+                + "motivo, registrado_por) VALUES (?, 'entrada', ?, ?, ?, ?, ?, ?, ?)", id, qty, after, unitCost,
+                supplier == null || supplier.isEmpty() ? null : supplier, document == null || document.isEmpty() ? null : document, reason, userId);
     }
 
     /** Inventory count: the counted quantity becomes the balance and the difference is recorded with the reason. */

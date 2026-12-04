@@ -50,7 +50,7 @@ class FinanceIntegrationTest {
                 + "JOIN permissoes p ON p.id_permissao = gp.id_permissao WHERE g.nome = 'financeiro' "
                 + "AND (p.codigo LIKE 'prontuario.%' OR p.codigo LIKE 'historico.%' OR p.codigo LIKE 'exames.resultado.%' OR p.codigo = 'pacientes.view')");
         assertEquals(0, clinical, "financeiro must not read clinical data");
-        assertEquals(5, Sql.number("SELECT COUNT(*) FROM grupos g JOIN grupos_permissoes gp ON gp.id_grupo = g.id_grupo "
+        assertEquals(6, Sql.number("SELECT COUNT(*) FROM grupos g JOIN grupos_permissoes gp ON gp.id_grupo = g.id_grupo "
                 + "JOIN permissoes p ON p.id_permissao = gp.id_permissao WHERE g.nome = 'financeiro' AND p.codigo LIKE 'financeiro.%'"));
         assertEquals(0, Sql.number("SELECT COUNT(*) FROM grupos g JOIN grupos_permissoes gp ON gp.id_grupo = g.id_grupo "
                 + "JOIN permissoes p ON p.id_permissao = gp.id_permissao WHERE g.nome = 'admin' AND p.codigo IN "
