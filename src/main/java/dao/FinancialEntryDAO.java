@@ -34,9 +34,32 @@ public class FinancialEntryDAO extends AbstractDAO<FinancialEntry> {
      * Filtered list. {@code status} accepts aberto, pago, cancelado or vencido (open and past due).
      * {@code competence} AAAA-MM; empty means every month.
      */
-    public List<FinancialEntry> search(String type, String status, String competence, Long insurerId, String text, LocalDate today) {
-        StringBuilder sql = new StringBuilder(SELECT + "WHERE 1 = 1 ");
+    public List<FinancialEntry> search(String type, String status, String competence, Long insurerId, String text, LocalDate today, utils.Page page) {
         List<Object> p = new ArrayList<>();
+        String where = where(type, status, competence, insurerId, text, today, p);
+        utils.Page served = page.clamp(totals(type, status, competence, insurerId, text, today).count());
+        p.add(served.size());
+        p.add(served.offset());
+        return query(SELECT + where + "ORDER BY l.vencimento DESC, l.id_lancamento DESC LIMIT ? OFFSET ?", p.toArray());
+    }
+
+    /** Count and sums of the filtered entries (whole result, not only the page). */
+    public record Totals(long count, java.math.BigDecimal receivable, java.math.BigDecimal payable, java.math.BigDecimal open) {
+    }
+
+    public Totals totals(String type, String status, String competence, Long insurerId, String text, LocalDate today) {
+        List<Object> p = new ArrayList<>();
+        String where = where(type, status, competence, insurerId, text, today, p);
+        java.util.Map<String, Object> r = database.Sql.one("SELECT COUNT(*) AS qtd, COALESCE(SUM(IF(l.tipo = 'receber' AND l.status <> 'cancelado', l.valor, 0)), 0) AS receber, "
+                + "COALESCE(SUM(IF(l.tipo = 'pagar' AND l.status <> 'cancelado', l.valor, 0)), 0) AS pagar, "
+                + "COALESCE(SUM(IF(l.status = 'aberto', IF(l.tipo = 'receber', l.valor, -l.valor), 0)), 0) AS aberto "
+                + "FROM lancamentos l LEFT JOIN pacientes pa ON pa.id_paciente = l.id_paciente " + where, p.toArray());
+        return new Totals(((Number) r.get("qtd")).longValue(), new java.math.BigDecimal(r.get("receber").toString()),
+                new java.math.BigDecimal(r.get("pagar").toString()), new java.math.BigDecimal(r.get("aberto").toString()));
+    }
+
+    private static String where(String type, String status, String competence, Long insurerId, String text, LocalDate today, List<Object> p) {
+        StringBuilder sql = new StringBuilder("WHERE 1 = 1 ");
         if (type != null && !type.isBlank()) {
             sql.append("AND l.tipo = ? ");
             p.add(type);
@@ -61,8 +84,7 @@ public class FinancialEntryDAO extends AbstractDAO<FinancialEntry> {
             p.add("%" + text + "%");
             p.add("%" + text + "%");
         }
-        sql.append("ORDER BY l.vencimento DESC, l.id_lancamento DESC LIMIT 500");
-        return query(sql.toString(), p.toArray());
+        return sql.toString();
     }
 
     public boolean pay(long id, LocalDate on, java.math.BigDecimal amount, String method) {

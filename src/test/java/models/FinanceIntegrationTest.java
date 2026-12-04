@@ -292,4 +292,68 @@ class FinanceIntegrationTest {
         }
         assertTrue(new Payroll().statement(999_999).isEmpty());
     }
+
+    @Test
+    @Order(11)
+    @SuppressWarnings("unchecked")
+    void auditFixesPartialPaymentZeroPayrollAndPagedEntries() {
+        // Partial payment keeps the rest open in a linked entry.
+        Map<String, Object> p = new HashMap<>(Map.of("tipo", "pagar", "categoria", "servico", "descricao", "Manutenção do autoclave",
+                "valor", "1000", "vencimento", Patient.today().toString()));
+        Finance.Result r = finance.createEntry(p, null);
+        assertTrue(r.ok());
+        assertTrue(finance.pay(r.id(), Map.of("forma_pagamento", "pix", "valor_pago", "400"), null).ok());
+        Map<String, Object> rest = finance.remainderOf(r.id()).orElseThrow();
+        assertEquals(0, dec(rest.get("valor")).compareTo(new BigDecimal("600.00")));
+        assertEquals("aberto", Sql.one("SELECT status FROM lancamentos WHERE id_lancamento = ?", rest.get("id_lancamento")).get("status"));
+        assertTrue(finance.remainderOf(((Number) rest.get("id_lancamento")).longValue()).isEmpty());
+
+        // A payroll item adjusted to zero cancels its payable; raising it again reopens it.
+        String m = YearMonth.from(Patient.today()).toString();
+        Map<String, Object> clt = Sql.one("SELECT f.id_folha, f.salario_base, f.repasse FROM folha_pagamento f WHERE f.competencia = ? AND f.status = 'aberta' "
+                + "AND f.vinculo = 'clt' LIMIT 1", m);
+        long item = ((Number) clt.get("id_folha")).longValue();
+        String gross = dec(clt.get("salario_base")).add(dec(clt.get("repasse"))).toPlainString();
+        assertTrue(finance.adjustPayroll(item, Map.of("adicionais", "0", "descontos", gross), null).ok());
+        assertEquals("cancelado", Sql.one("SELECT status FROM lancamentos WHERE origem = 'folha' AND id_origem = ?", item).get("status"));
+        assertFalse(finance.payPayroll(item, null).ok(), "nothing to pay");
+        assertTrue(finance.adjustPayroll(item, Map.of("descontos", "100"), null).ok());
+        Map<String, Object> back = Sql.one("SELECT status, valor FROM lancamentos WHERE origem = 'folha' AND id_origem = ?", item);
+        assertEquals("aberto", back.get("status"));
+        assertEquals(0, dec(back.get("valor")).compareTo(dec(Sql.one("SELECT liquido FROM folha_pagamento WHERE id_folha = ?", item).get("liquido"))));
+
+        // Entries are paged and the totals cover the whole filter.
+        Map<String, Object> page = finance.entries("", "", "", null, "", utils.Page.of(1, 10));
+        Map<String, Object> list = (Map<String, Object>) page.get("lista");
+        assertEquals(10, ((List<?>) list.get("itens")).size());
+        assertEquals(Sql.number("SELECT COUNT(*) FROM lancamentos"), ((Number) list.get("total")).longValue());
+        Map<String, Object> totals = (Map<String, Object>) page.get("totais");
+        assertEquals(0, dec(totals.get("pagar")).compareTo(dec(Sql.one("SELECT SUM(valor) AS v FROM lancamentos WHERE tipo = 'pagar' AND status <> 'cancelado'").get("v"))));
+        Map<String, Object> last = (Map<String, Object>) finance.entries("", "", "", null, "", utils.Page.of(9999, 10)).get("lista");
+        assertEquals(last.get("paginas"), last.get("pagina"), "a page past the end serves the last one");
+    }
+
+    @Test
+    @Order(12)
+    @SuppressWarnings("unchecked")
+    void cashFlowForecastAddsUp() {
+        Map<String, Object> f = new CashFlow().forecast("10.000,00");
+        assertEquals(0, dec(f.get("saldo_inicial")).compareTo(new BigDecimal("10000.00")));
+        List<Map<String, Object>> h = (List<Map<String, Object>>) f.get("horizontes");
+        assertEquals(3, h.size());
+        for (Map<String, Object> x : h) {
+            assertEquals(0, dec(x.get("saldo_final")).compareTo(new BigDecimal("10000.00").add(dec(x.get("entradas"))).subtract(dec(x.get("saidas")))));
+            assertTrue(dec(x.get("menor_saldo")).compareTo(dec(x.get("saldo_final"))) <= 0);
+        }
+        List<Map<String, Object>> parts = (List<Map<String, Object>>) f.get("componentes");
+        BigDecimal in = parts.stream().filter(c -> Boolean.TRUE.equals(c.get("entrada"))).map(c -> dec(c.get("d90"))).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, in.subtract(dec(h.get(2).get("entradas"))).abs().compareTo(new BigDecimal("0.05")) <= 0 ? 0 : 1, "components explain the inflow");
+        List<Map<String, Object>> weeks = (List<Map<String, Object>>) f.get("semanas");
+        assertEquals(13, weeks.size());
+        assertEquals(CashFlow.HORIZON + 1, ((List<?>) f.get("diario")).size());
+        assertTrue(dec(parts.stream().filter(c -> "folha".equals(c.get("chave")) || "fgts".equals(c.get("chave"))).map(c -> dec(c.get("d90")))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)).signum() > 0, "payroll is part of the forecast");
+        assertFalse(((List<?>) f.get("premissas")).isEmpty());
+        assertFalse((Boolean) new CashFlow().forecast("").get("saldo_informado"));
+    }
 }

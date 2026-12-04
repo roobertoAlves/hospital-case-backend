@@ -2783,6 +2783,26 @@
     }
   },
 
+  "/api/finance/cashflow": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "cashflow",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    }
+  },
+
   "/api/finance/payroll": {
     "get": {
       "controller": "FinanceController",

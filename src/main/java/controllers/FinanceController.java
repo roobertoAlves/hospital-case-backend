@@ -68,8 +68,12 @@ public class FinanceController extends Controller {
     public void entries(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String insurer = RequestHelper.getParam(request, "id_convenio", "");
         Long insurerId = insurer.matches("\\d+") ? Long.parseLong(insurer) : null;
-        jsonSuccess(response, Map.of("lancamentos", new Finance().entries(RequestHelper.getParam(request, "tipo", ""),
-                RequestHelper.getParam(request, "status", ""), month(request), insurerId, RequestHelper.getParam(request, "q", ""))), null);
+        jsonSuccess(response, new Finance().entries(RequestHelper.getParam(request, "tipo", ""),
+                RequestHelper.getParam(request, "status", ""), month(request), insurerId, RequestHelper.getParam(request, "q", ""), page(request)), null);
+    }
+
+    public void cashflow(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        jsonSuccess(response, new models.CashFlow().forecast(RequestHelper.getParam(request, "saldo_inicial", "")), null);
     }
 
     public void createEntry(HttpServletRequest request, HttpServletResponse response) throws IOException {
@@ -77,7 +81,12 @@ public class FinanceController extends Controller {
     }
 
     public void payEntry(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        reply(response, new Finance().pay(PatientController.routeId(request), getPayload(request), user(request)), "Baixa registrada.");
+        long id = PatientController.routeId(request);
+        Finance finance = new Finance();
+        Finance.Result r = finance.pay(id, getPayload(request), user(request));
+        String message = r.ok() ? finance.remainderOf(id).map(rest -> "Baixa parcial registrada. O saldo de R$ " + rest.get("valor")
+                + " continua em aberto em um novo lançamento.").orElse("Baixa registrada.") : null;
+        reply(response, r, message);
     }
 
     public void cancelEntry(HttpServletRequest request, HttpServletResponse response) throws IOException {

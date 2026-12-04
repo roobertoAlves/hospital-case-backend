@@ -384,15 +384,21 @@ public class Finance {
 
     // ---- entries -------------------------------------------------------------------------
 
-    public List<Map<String, Object>> entries(String type, String status, String competence, Long insurerId, String text) {
+    /** Paged entries with the totals of the whole filter (not only the page). */
+    public Map<String, Object> entries(String type, String status, String competence, Long insurerId, String text, utils.Page page) {
         LocalDate today = Patient.today();
         String c = competence == null || competence.isBlank() ? null : month(competence);
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (FinancialEntry e : new FinancialEntryDAO().search(type, status, c, insurerId, text, today)) {
+        FinancialEntryDAO dao = new FinancialEntryDAO();
+        FinancialEntryDAO.Totals t = dao.totals(type, status, c, insurerId, text, today);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (FinancialEntry e : dao.search(type, status, c, insurerId, text, today, page)) {
             Map<String, Object> m = e.toMap();
             m.put("vencido", e.isOverdue(today));
-            out.add(m);
+            rows.add(m);
         }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("lista", page.reply(rows, t.count()));
+        out.put("totais", Map.of("receber", t.receivable(), "pagar", t.payable(), "saldo_aberto", t.open()));
         return out;
     }
 
@@ -449,11 +455,39 @@ public class Finance {
         if ("folha".equals(e.getOrigin())) {
             return payPayrollEntry(e, on, userId);
         }
-        if (!dao.pay(id, on, amount, method)) {
-            return Result.fail("O lançamento mudou enquanto você editava. Atualize a lista.");
+        BigDecimal rest = e.getAmount().subtract(amount);
+        try (Connection conn = ConnectionFactory.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                if (Sql.execute(conn, "UPDATE lancamentos SET status = 'pago', pago_em = ?, valor_pago = ?, forma_pagamento = ? WHERE id_lancamento = ? AND status = 'aberto'",
+                        on, amount, method, id) != 1) {
+                    conn.rollback();
+                    return Result.fail("O lançamento mudou enquanto você editava. Atualize a lista.");
+                }
+                long remainder = 0;
+                if (rest.signum() > 0) {
+                    // Partial payment: the rest stays open as a new entry linked to this one, so nothing is lost.
+                    remainder = Sql.insert(conn, "INSERT INTO lancamentos (tipo, categoria, descricao, valor, vencimento, id_convenio, id_paciente, origem, id_origem, "
+                            + "parte, competencia, criado_por) SELECT tipo, categoria, LEFT(CONCAT('Saldo · ', descricao), 200), ?, vencimento, id_convenio, id_paciente, "
+                            + "'saldo', id_lancamento, 'unico', competencia, ? FROM lancamentos WHERE id_lancamento = ?", rest, userId, id);
+                }
+                AuditLog.record(conn, userId, "financeiro.lancamento.baixa", "lancamentos", id, null,
+                        amount + " " + method + " em " + on + (remainder > 0 ? " parcial; saldo " + rest + " no lançamento " + remainder : ""), null);
+                conn.commit();
+                return Result.done(id);
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Falha ao baixar o lançamento " + id, ex);
         }
-        AuditLog.record(userId, "financeiro.lancamento.baixa", "lancamentos", id, null, amount + " " + method + " em " + on, null);
-        return Result.done(id);
+    }
+
+    /** Open remainder left by a partial payment of {@code id}, if any. */
+    public Optional<Map<String, Object>> remainderOf(long id) {
+        Map<String, Object> r = Sql.one("SELECT id_lancamento, valor FROM lancamentos WHERE origem = 'saldo' AND id_origem = ?", id);
+        return r == null || r.isEmpty() ? Optional.empty() : Optional.of(r);
     }
 
     public Result cancel(long id, String reason, Integer userId) {
@@ -656,7 +690,17 @@ public class Finance {
             return Result.invalid(e);
         }
         dao.update(f);
-        Sql.execute("UPDATE lancamentos SET valor = ? WHERE origem = 'folha' AND id_origem = ? AND status = 'aberto' AND ? > 0", f.getNet(), id, f.getNet());
+        // The payable follows the net: a net of zero cancels it (nothing to pay) and a later raise reopens it.
+        if (f.getNet().signum() == 0) {
+            Sql.execute("UPDATE lancamentos SET status = 'cancelado', motivo_cancelamento = 'Líquido da folha zerado no ajuste' "
+                    + "WHERE origem = 'folha' AND id_origem = ? AND status = 'aberto'", id);
+        } else if (Sql.execute("UPDATE lancamentos SET valor = ?, status = 'aberto', motivo_cancelamento = NULL WHERE origem = 'folha' AND id_origem = ? "
+                + "AND status IN ('aberto', 'cancelado')", f.getNet(), id) == 0) {
+            Sql.execute("INSERT INTO lancamentos (tipo, categoria, descricao, valor, vencimento, origem, id_origem, parte, competencia, criado_por) "
+                    + "SELECT 'pagar', 'folha', CONCAT(IF(f.vinculo = 'pj', 'Repasse médico · ', 'Salário · '), pr.nome, ' · ', f.competencia), f.liquido, "
+                    + "DATE_ADD(STR_TO_DATE(CONCAT(f.competencia, '-05'), '%Y-%m-%d'), INTERVAL 1 MONTH), 'folha', f.id_folha, 'unico', f.competencia, ? "
+                    + "FROM folha_pagamento f JOIN profissionais pr ON pr.id_profissional = f.id_profissional WHERE f.id_folha = ?", userId, id);
+        }
         AuditLog.record(userId, "financeiro.folha.ajuste", "folha_pagamento", id, null,
                 "adicionais=" + f.getAdditions() + " descontos=" + f.getDeductions(), null);
         return Result.done(id);
@@ -671,6 +715,9 @@ public class Finance {
         }
         if (!"aberta".equals(item.get().getStatus())) {
             return Result.fail("Este item já foi pago.");
+        }
+        if (item.get().getNet().signum() == 0) {
+            return Result.fail("O líquido deste item é zero: não há nada a pagar.");
         }
         return payPayrollEntry(entry.get(), Patient.today(), userId);
     }
