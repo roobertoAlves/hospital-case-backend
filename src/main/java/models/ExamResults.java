@@ -198,7 +198,11 @@ public class ExamResults {
     }
 
     public List<Map<String, Object>> forPortal(int patientId) {
-        return results.ofPatient(patientId, true).stream().map(ExamResult::toPortalMap).toList();
+        return results.ofPatient(patientId, true).stream().map(r -> {
+            Map<String, Object> m = r.toPortalMap();
+            m.put("codigo_verificacao", DocumentVerification.codeFor("laudo", r.getId()));
+            return m;
+        }).toList();
     }
 
     public Optional<ExamAttachment> attachment(long id) {

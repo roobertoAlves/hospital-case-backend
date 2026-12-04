@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServletRequest;
@@ -348,7 +349,9 @@ public class PatientPortalController extends Controller {
         audit(request, "portal.documentos_visualizados", "pacientes", patientId, patientId, null);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("certificates", new models.Certificate().ofPatient(patientId));
-        data.put("referrals", new models.Referral().ofPatient(patientId));
+        List<Map<String, Object>> referrals = new models.Referral().ofPatient(patientId);
+        referrals.forEach(r -> r.put("codigo_verificacao", models.DocumentVerification.codeFor("encaminhamento", ((Number) r.get("id_encaminhamento")).longValue())));
+        data.put("referrals", referrals);
         jsonSuccess(response, data, null);
     }
 

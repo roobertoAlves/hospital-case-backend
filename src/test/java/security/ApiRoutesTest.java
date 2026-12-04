@@ -22,7 +22,7 @@ class ApiRoutesTest {
     private static final Set<String> PUBLIC = Set.of(
             "POST /api/auth/login", "POST /api/auth/register", "POST /api/auth/forgot-password",
             "GET /api/auth/reset-password", "POST /api/auth/reset-password", "GET /api/auth/session",
-            "POST /api/auth/logout", "GET /api/public/catalog", "POST /api/portal/register",
+            "POST /api/auth/logout", "GET /api/public/catalog", "POST /api/portal/register", "GET /api/public/verify/{codigo}",
             "GET /api/files/{hash}", "GET /api/docs/openapi.json");
 
     private static Map<String, Map<String, Map<String, Object>>> routes() throws Exception {

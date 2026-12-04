@@ -3447,5 +3447,15 @@
         "portal.fornecedor"
       ]
     }
+  },
+
+  "/api/public/verify/{codigo}": {
+    "get": {
+      "controller": "VerificationController",
+      "action": "verify",
+      "session": {
+        "required": false
+      }
+    }
   }
 }
