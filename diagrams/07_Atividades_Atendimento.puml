@@ -29,18 +29,15 @@ if (Risco vermelho ou laranja?) then (sim)
   :Plantonista atende com prioridade;
 else (não)
   |Médico|
-  :Atender pela fila da especialidade;
+  :Atender pela própria fila do dia;
 endif
 :Registrar prontuário;
-fork
-  :Emitir receita;
-fork again
-  :Solicitar exames do catálogo;
-fork again
-  :Emitir atestado;
-fork again
-  :Encaminhar para especialidade;
-end fork
+if (Precisa de documento?) then (sim)
+  repeat
+    :Emitir receita, pedido de exame,
+    atestado ou encaminhamento;
+  repeat while (Outro documento?) is (sim) not (não)
+endif
 :Finalizar atendimento;
 |Paciente|
 :Consultar documentos e exames no portal;

@@ -20,6 +20,9 @@ actor "Enfermeiro(a)" as Enfermeiro
 actor "Médico(a)" as Medico
 actor "Médico(a) plantonista" as Plantonista
 actor "Administrador" as Admin
+actor "Financeiro" as Fin
+actor "Fornecedor" as Forn
+actor "Visitante\n(sem conta)" as Visit
 Plantonista -|> Medico
 
 rectangle "Asklep - Sistema de Gestão Clínica" {
@@ -53,6 +56,21 @@ rectangle "Asklep - Sistema de Gestão Clínica" {
   usecase "Gerenciar especialidades" as UC_Especialidades
   usecase "Gerenciar catálogo de exames" as UC_Catalogo
   usecase "Consultar auditoria" as UC_Auditoria
+
+  usecase "Registrar laudo com anexos" as UC_Laudo
+  usecase "Consultar resultados de exame" as UC_Resultados
+  usecase "Solicitar materiais\n(inclusive para cirurgia)" as UC_SolMat
+
+  usecase "Controlar contas a receber e a pagar" as UC_Contas
+  usecase "Manter preços e convênios" as UC_Precos
+  usecase "Controlar estoque\ncom previsão de reposição" as UC_Estoque
+  usecase "Gerar folha e repasses\n(holerite em PDF)" as UC_Folha
+  usecase "Consultar previsão de caixa" as UC_Caixa
+  usecase "Qualificar fornecedor (vistoria)" as UC_Vistoria
+  usecase "Negociar pedido de compra" as UC_Pedido_Compra
+  usecase "Receber pedido de compra" as UC_Receber
+
+  usecase "Verificar autenticidade\nde documento" as UC_Verificar
 }
 
 Paciente --> UC_Conta
@@ -60,6 +78,7 @@ Paciente --> UC_AgConsulta
 Paciente --> UC_AgExame
 Paciente --> UC_AgVacina
 Paciente --> UC_Docs
+Paciente --> UC_Resultados
 UC_AgExame <.. UC_Pedido : <<extend>>
 
 Recepcao --> UC_CadPaciente
@@ -73,10 +92,14 @@ Recepcao --> UC_Conferir
 Enfermeiro --> UC_Triagem
 Enfermeiro --> UC_Aplicar
 Enfermeiro --> UC_Historico
+Enfermeiro --> UC_SolMat
+Enfermeiro --> UC_Laudo
 UC_Triagem <.. UC_ProntoAtend : <<extend>>\n(risco vermelho ou laranja)
 
 Medico --> UC_Atender
 Medico --> UC_Historico
+Medico --> UC_Laudo
+Medico --> UC_SolMat
 UC_Atender ..> UC_Prontuario : <<include>>
 UC_Atender <.. UC_Receita : <<extend>>
 UC_Atender <.. UC_SolExame : <<extend>>
@@ -89,7 +112,22 @@ Admin --> UC_Especialidades
 Admin --> UC_Catalogo
 Admin --> UC_Auditoria
 
+Fin --> UC_Contas
+Fin --> UC_Precos
+Fin --> UC_Estoque
+Fin --> UC_Folha
+Fin --> UC_Caixa
+Fin --> UC_Vistoria
+Fin --> UC_Pedido_Compra
+Fin --> UC_Receber
+Forn --> UC_Pedido_Compra
+UC_Pedido_Compra ..> UC_Vistoria : <<include>>\n(só fornecedor habilitado)
+
+Visit --> UC_Verificar
+
 UC_AgConsulta ..> UC_Login : <<include>>
 UC_Atender ..> UC_Login : <<include>>
 UC_Usuarios ..> UC_Login : <<include>>
+UC_Contas ..> UC_Login : <<include>>
+UC_Pedido_Compra ..> UC_Login : <<include>>
 @enduml

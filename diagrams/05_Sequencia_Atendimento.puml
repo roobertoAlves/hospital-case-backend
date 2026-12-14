@@ -26,17 +26,18 @@ R -> UI : registra chegada do paciente
 UI -> Router : POST /api/appointments/{id}/check-in
 Router -> Router : valida sessão, grupo, permissão e CSRF
 Router -> AC : handle("checkIn")
-AC -> Mod : Appointments.checkIn(id)
+AC -> Mod : Appointments.recordArrival(id, usuário)
 Mod -> DB : UPDATE consultas status = aguardando_triagem
 AC --> UI : JsonResponse success
 
-E -> UI : abre a fila de triagem
-UI -> Router : POST /api/triage
-Router -> TC : handle("save")
-TC -> Mod : Triage.save(sinais vitais, classificação)
-Mod -> DB : INSERT triagens / UPDATE consultas
-alt classificação vermelha ou laranja
-  Mod -> DB : UPDATE consultas tipo = emergencia, médico plantonista
+E -> UI : abre a fila de triagem e registra
+UI -> Router : POST /api/triage/{id}
+Router -> TC : handle("record")
+TC -> Mod : Triage.record(consulta, enfermeiro, sinais vitais, classificação)
+Mod -> DB : INSERT triagens / UPDATE consultas aguardando_atendimento
+alt classificação crítica ou "encaminhar à emergência" marcado
+  Mod -> Mod : Emergency.redirect(consulta)
+  Mod -> DB : UPDATE consultas tipo = emergencia
   TC --> UI : paciente enviado ao pronto atendimento
 else demais classificações
   TC --> UI : status aguardando_atendimento
@@ -45,19 +46,19 @@ end
 M -> UI : inicia atendimento
 UI -> Router : POST /api/encounters/{consulta}/start
 Router -> EC : handle("start")
-EC -> Mod : ClinicalAccess.canReadClinical(usuário)
-alt usuário não é médico nem enfermeiro
-  EC --> UI : 403 acesso negado
-else acesso clínico permitido
-  EC -> Mod : Encounter.start(consulta)
-  Mod -> DB : INSERT prontuarios (rascunho)
-  EC --> UI : prontuário e histórico do paciente
+EC -> EC : requireDoctor(usuário)
+alt usuário sem cadastro de médico
+  EC --> UI : 403 ERR_FORBIDDEN
+else médico da consulta (ou plantonista, se emergência)
+  EC -> Mod : Encounter.start(consulta, médico)
+  Mod -> DB : UPDATE consultas em_atendimento\nINSERT prontuarios (rascunho), auditoria
+  EC --> UI : atendimento iniciado
 end
 
 opt receita, atestado, exame ou encaminhamento
   M -> UI : preenche o documento
-  UI -> Router : POST /api/encounters/{id}/documento
-  Router -> EC : handle(ação)
+  UI -> Router : POST /api/encounters/{id}/prescriptions\n| certificates | exam-requests | referrals
+  Router -> EC : handle("issuePrescription" | "issueCertificate" | ...)
   EC -> Mod : Prescription / Certificate / ExamRequest / Referral
   Mod -> DB : INSERT documento clínico
   EC --> UI : documento criado
@@ -66,8 +67,7 @@ end
 M -> UI : finaliza atendimento
 UI -> Router : POST /api/encounters/{id}/finish
 Router -> EC : handle("finish")
-EC -> Mod : Encounter.finish(id)
-Mod -> DB : UPDATE prontuarios finalizado / consultas realizada
-EC -> DB : INSERT auditoria
+EC -> Mod : Encounter.finish(consulta, médico, dados)
+Mod -> DB : UPDATE prontuarios finalizado / consultas realizada\nINSERT auditoria
 EC --> UI : atendimento concluído
 @enduml

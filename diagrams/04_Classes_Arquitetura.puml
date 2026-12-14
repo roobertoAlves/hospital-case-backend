@@ -47,7 +47,6 @@ package "utils" {
 
 package "controllers" {
   abstract class Controller {
-    # router : Router
     + handle(action, request, response) : Object
     # jsonSuccess(response, data, message) : String
     # jsonError(response, http, code, message) : String
@@ -70,6 +69,10 @@ package "controllers" {
   class AuditLogController
   class SessionFilter
   class DatabaseWarmup
+  class ExamResultController
+  class FinanceController
+  class PurchasingController
+  class VerificationController
 }
 
 package "models" {
@@ -88,16 +91,23 @@ package "models" {
   class Vaccine
   class ClinicalAccess
   class AuditLog
+  class ExamResults
+  class Finance
+  class Stock
+  class Payroll
+  class CashFlow
+  class Purchasing
+  class DocumentVerification
 }
 
 package "database" {
   class DBConnection {
-    - pool : Map
+    - {static} INSTANCES : Map<String,Connection>
     + {static} openConnection() : Connection
     + {static} closeAll() : void
   }
   class DBQuery {
-    - table : String
+    - tableName : String
     + addCondition(logico, coluna, op, valor) : DBQuery
     + orderBy(coluna) : DBQuery
     + limit(n) : DBQuery
@@ -131,11 +141,15 @@ Controller <|-- VaccineController
 Controller <|-- PatientPortalController
 Controller <|-- DashboardController
 Controller <|-- AuditLogController
+Controller <|-- ExamResultController
+Controller <|-- FinanceController
+Controller <|-- PurchasingController
+Controller <|-- VerificationController
 Filter <|.. SessionFilter
 Filter <|.. SecurityHeadersFilter
 ServletContextListener <|.. DatabaseWarmup
 
-Controller o--> Router
+Controller ..> Router : service() chama dispatch()
 Router ..> RouteMatch
 Router ..> Csrf
 Router ..> Config
@@ -159,6 +173,14 @@ EncounterController ..> ExamRequest
 EncounterController ..> ClinicalAccess
 ExamScheduleController ..> ExamSchedule
 VaccineController ..> Vaccine
+ExamResultController ..> ExamResults
+FinanceController ..> Finance
+FinanceController ..> CashFlow
+Finance ..> Stock
+Finance ..> Payroll
+PurchasingController ..> Purchasing
+Purchasing ..> Stock
+VerificationController ..> DocumentVerification
 Patient ..> Validation
 
 Appointments ..> Sql
@@ -172,8 +194,11 @@ Migrations ..> Result
 
 note bottom of Controller
   Os demais controllers (File, MedicalOrder,
-  PatientHistory, Profile, Ticket, QueryExample)
-  seguem o mesmo padrão. O Router resolve a rota
-  em routes.json e chama handle() por reflexão.
+  ClinicalRecord, PatientHistory, Profile, Ticket,
+  Docs, QueryExample) seguem o mesmo padrão.
+  Controller.service() chama Router.dispatch(), que
+  resolve a rota em routes.json, confere sessão e
+  grupo e chama handle() por reflexão.
+  Atributos e métodos: diagramas 10 e 12.
 end note
 @enduml

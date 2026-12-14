@@ -1,0 +1,243 @@
+@startuml 11_Banco_Modulos_Novos
+!pragma layout smetana
+title Asklep - Banco de dados: laudos, financeiro, estoque, compras e verificação
+hide circle
+hide methods
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1f3c71
+  HeaderBackgroundColor #e6ecf7
+}
+skinparam package {
+  BackgroundColor #f6f8fc
+  BorderColor #9fb2d6
+}
+skinparam defaultFontName Arial
+
+package "Tabelas do núcleo (diagrama 03)" #eef1f6 {
+  entity usuarios
+  entity pacientes
+  entity profissionais
+  entity consultas
+  entity exames_agendados
+  entity exames
+  entity especialidades
+}
+
+package "Laudos de exame" {
+  entity resultados_exame {
+    * id_resultado : int <<PK>>
+    * id_paciente : int <<FK>>
+    id_exame_agendado : int <<FK>>
+    id_solicitacao : int <<FK>>
+    * nome_exame : varchar[200]
+    * id_executante : int <<FK>>
+    * realizado_em : datetime
+    * laudo : text
+    conclusao : varchar[500]
+    .. +7 colunas ..
+  }
+  entity anexos_exame {
+    * id_anexo : int <<PK>>
+    * id_resultado : int <<FK>>
+    * nome_original : varchar[200]
+    * mime_type : varchar[60]
+    * tamanho_bytes : int
+    * sha256 : char[64]
+    * conteudo : mediumblob
+    * enviado_em : datetime
+  }
+}
+
+package "Financeiro" {
+  entity convenios {
+    * id_convenio : int <<PK>>
+    * nome : varchar[120]
+    registro_ans : varchar[10]
+    cnpj : char[14]
+    * prazo_pagamento_dias : smallint
+    * ativo : tinyint
+    * criado_em : datetime
+  }
+  entity precos {
+    * id_preco : int <<PK>>
+    * tipo : enum
+    * id_referencia : int
+    id_convenio : int <<FK>>
+    convenio_chave : int
+    * valor : decimal[10,2]
+    * coparticipacao_pct : decimal[5,2]
+    * atualizado_em : datetime
+    atualizado_por : int <<FK>>
+  }
+  entity lancamentos {
+    * id_lancamento : int <<PK>>
+    * tipo : enum
+    * categoria : enum
+    * descricao : varchar[200]
+    * valor : decimal[12,2]
+    * vencimento : date
+    * status : enum
+    pago_em : date
+    valor_pago : decimal[12,2]
+    .. +10 colunas ..
+  }
+  entity folha_pagamento {
+    * id_folha : int <<PK>>
+    * id_profissional : int <<FK>>
+    * competencia : char[7]
+    * vinculo : enum
+    * salario_base : decimal[10,2]
+    * repasse : decimal[10,2]
+    * adicionais : decimal[10,2]
+    * descontos : decimal[10,2]
+    liquido : decimal[10,2]
+    .. +2 colunas ..
+  }
+}
+
+package "Estoque" {
+  entity materiais {
+    * id_material : int <<PK>>
+    * nome : varchar[120]
+    * categoria : varchar[40]
+    * unidade : varchar[20]
+    * custo_unitario : decimal[10,2]
+    * ativo : tinyint
+    estoque_atual : decimal[12,2]
+    estoque_minimo : decimal[12,2]
+    prazo_reposicao_dias : smallint
+    .. +1 colunas ..
+  }
+  entity consumo_materiais {
+    * id_consumo : int <<PK>>
+    * id_material : int <<FK>>
+    * quantidade : decimal[10,2]
+    * custo_unitario : decimal[10,2]
+    id_profissional : int <<FK>>
+    id_consulta : int <<FK>>
+    * setor : varchar[60]
+    * registrado_em : datetime
+  }
+  entity estoque_movimentos {
+    * id_movimento : int <<PK>>
+    * id_material : int <<FK>>
+    * tipo : enum
+    * quantidade : decimal[12,2]
+    * saldo_apos : decimal[12,2]
+    * custo_unitario : decimal[10,2]
+    id_consumo : int <<FK>>
+    id_lancamento : int <<FK>>
+    fornecedor : varchar[120]
+    .. +4 colunas ..
+  }
+}
+
+package "Compras e fornecedores" {
+  entity fornecedores {
+    * id_fornecedor : int <<PK>>
+    * razao_social : varchar[150]
+    nome_fantasia : varchar[120]
+    * cnpj : char[14]
+    * email : varchar[150]
+    telefone : varchar[20]
+    cidade : varchar[80]
+    uf : char[2]
+    categorias : varchar[255]
+    .. +8 colunas ..
+  }
+  entity fornecedor_vistorias {
+    * id_vistoria : int <<PK>>
+    * id_fornecedor : int <<FK>>
+    * realizada_em : date
+    * resultado : enum
+    * checklist : json
+    * nota : tinyint
+    observacoes : varchar[1000]
+    valida_ate : date
+    registrado_por : int <<FK>>
+    .. +1 colunas ..
+  }
+  entity solicitacoes_materiais {
+    * id_solicitacao : int <<PK>>
+    id_material : int <<FK>>
+    * descricao : varchar[150]
+    * quantidade : decimal[10,2]
+    * unidade : varchar[20]
+    * urgencia : enum
+    necessario_ate : date
+    * motivo : varchar[500]
+    * status : enum
+    .. +6 colunas ..
+  }
+  entity pedidos_compra {
+    * id_pedido : int <<PK>>
+    * id_fornecedor : int <<FK>>
+    * status : enum
+    * valor_total : decimal[12,2]
+    * taxa_pct : decimal[5,2]
+    * valor_taxa : decimal[12,2]
+    * prazo_entrega_dias : smallint
+    entrega_prevista : date
+    observacoes : varchar[1000]
+    .. +7 colunas ..
+  }
+  entity pedido_itens {
+    * id_item : int <<PK>>
+    * id_pedido : int <<FK>>
+    * id_material : int <<FK>>
+    * quantidade : decimal[10,2]
+    * preco_unitario : decimal[10,2]
+    preco_proposto : decimal[10,2]
+  }
+  entity pedido_mensagens {
+    * id_mensagem : int <<PK>>
+    * id_pedido : int <<FK>>
+    * autor : enum
+    id_usuario : int <<FK>>
+    * texto : varchar[2000]
+    * criado_em : datetime
+  }
+}
+
+package "Verificação de documentos" {
+  entity documentos_verificacao {
+    * id_verificacao : int <<PK>>
+    * codigo : char[12]
+    * tipo : enum
+    * id_referencia : int
+    * criado_em : datetime
+    * consultas : int
+    ultima_consulta : datetime
+  }
+}
+
+pacientes ||--o{ resultados_exame
+exames_agendados |o--o{ resultados_exame
+exames |o--o{ resultados_exame
+profissionais ||--o{ resultados_exame
+resultados_exame |o--o{ resultados_exame
+resultados_exame ||--o{ anexos_exame
+convenios |o--o{ precos
+materiais ||--o{ consumo_materiais
+profissionais |o--o{ consumo_materiais
+consultas |o--o{ consumo_materiais
+convenios |o--o{ lancamentos
+pacientes |o--o{ lancamentos
+profissionais ||--o{ folha_pagamento
+materiais ||--o{ estoque_movimentos
+consumo_materiais |o--o{ estoque_movimentos
+lancamentos |o--o{ estoque_movimentos
+usuarios |o--o{ fornecedores
+fornecedores ||--o{ fornecedor_vistorias
+materiais |o--o{ solicitacoes_materiais
+usuarios ||--o{ solicitacoes_materiais
+fornecedores ||--o{ pedidos_compra
+lancamentos |o--o{ pedidos_compra
+pedidos_compra ||--o{ pedido_itens
+materiais ||--o{ pedido_itens
+pedidos_compra ||--o{ pedido_mensagens
+pedidos_compra |o--o{ solicitacoes_materiais
+note "Colunas de autoria (criado_por, registrado_por, respondido_por, id_usuario das mensagens)\napontam para usuarios; essas ligações foram omitidas para o diagrama ficar legível." as N1
+@enduml
