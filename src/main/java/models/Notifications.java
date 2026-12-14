@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import mail.Mail;
-import utils.Config;
 import utils.Sanitize;
 
 public final class Notifications {
@@ -70,6 +69,43 @@ public final class Notifications {
                 null, userId);
     }
 
+    public static void emergencyAccess(String adminEmail, String adminName, String professional, String patient,
+                                       String reason, int userId) {
+        Map<String, Object> data = new java.util.HashMap<>();
+        data.put("email", adminEmail);
+        data.put("paciente", adminName);
+        send("prontuario.quebra_de_vidro", data, "Acesso de emergência a prontuário",
+                "<strong>" + esc(professional) + "</strong> abriu o prontuário de <strong>" + esc(patient)
+                        + "</strong> sem vínculo de atendimento, por " + domain.EmergencyAccess.HOURS + " horas.<br>"
+                        + "Justificativa: " + esc(reason) + "<br>Revise o acesso em Auditoria › Acessos de emergência.",
+                null, userId);
+    }
+
+    public static void examResultToDoctor(String doctorEmail, String doctorName, String patient, String exam,
+                                          String performer, String conclusion, boolean critical, int userId) {
+        Map<String, Object> data = new java.util.HashMap<>();
+        data.put("email", doctorEmail);
+        data.put("paciente", doctorName);
+        send(critical ? "exame.resultado_critico" : "exame.resultado_medico", data,
+                (critical ? "URGENTE: valor crítico em " : "Resultado disponível: ") + exam,
+                (critical ? "<strong style='color:#b42318'>Valor crítico.</strong> " : "")
+                        + "O exame <strong>" + esc(exam) + "</strong> que você pediu para <strong>" + esc(patient)
+                        + "</strong> foi laudado por " + esc(performer) + "."
+                        + (conclusion != null ? "<br>Conclusão: " + esc(conclusion) : "")
+                        + "<br>Veja o laudo e as imagens no histórico do paciente.",
+                null, userId);
+    }
+
+    public static void examResultToPatient(String email, String name, String exam, int userId) {
+        Map<String, Object> data = new java.util.HashMap<>();
+        data.put("email", email);
+        data.put("paciente", name);
+        send("exame.resultado_paciente", data, "Resultado de exame disponível",
+                "O resultado do seu exame <strong>" + esc(exam) + "</strong> está disponível no portal do paciente, "
+                        + "em Minha saúde › Resultados de exames. Leve-o à sua próxima consulta.",
+                null, userId);
+    }
+
     public static void rejectedOrder(String email, String name, String reason, int userId) {
         Map<String, Object> data = new java.util.HashMap<>();
         data.put("email", email);
@@ -89,8 +125,7 @@ public final class Notifications {
         String html = "<div style='font-family:Arial,sans-serif;max-width:560px'>"
                 + "<p>Olá, " + esc(data.get("paciente")) + ".</p><p>" + message + "</p>"
                 + "<p style='color:#55595c;font-size:13px'>Mensagem automática. Em caso de dúvida, fale com a recepção.</p></div>";
-        boolean simulated = Config.getBoolean("mail.simulate_in_dev", false)
-                && Config.getString("mail.password", "").isEmpty();
+        boolean simulated = Mail.willSimulate();
         String status;
         String error = null;
         try {

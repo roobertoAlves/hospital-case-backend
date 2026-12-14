@@ -1,0 +1,76 @@
+@startuml 09_Casos_de_Uso_Entrega
+!pragma layout smetana
+title Asklep - Casos de Uso (perfis do edital e módulos de compras e verificação)
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1f3c71
+}
+skinparam rectangle {
+  BackgroundColor #f6f8fc
+  BorderColor #9fb2d6
+}
+
+actor "Administrador\n(admin)" as Admin
+actor "Paciente\n(user)" as Paciente
+actor "Equipe clínica\n(recepção, enfermagem, médico)" as Equipe
+actor "Médico / Enfermagem" as Clin
+actor "Financeiro" as Fin
+actor "Fornecedor\n(portal externo)" as Forn
+actor "Visitante\n(farmácia, empresa, escola)" as Visit
+
+rectangle "Asklep - Sistema de Gestão Clínica" {
+  usecase "UC01 Autenticar-se" as UC01
+  usecase "UC02 Manter catálogo de exames\n(cadastrar, editar, excluir)" as UC02
+  usecase "UC03 Enviar imagem do exame\n(@MultipartConfig)" as UC03
+  usecase "UC04 Visualizar catálogo\ncom imagens" as UC04
+  usecase "UC05 Ler imagem pelo Servlet\n(valida sessão)" as UC05
+  usecase "UC06 Agendar exame" as UC06
+  usecase "UC07 Anexar pedido médico" as UC07
+  usecase "UC08 Gerenciar usuários\ne permissões" as UC08
+  usecase "UC09 Registrar laudo\ncom anexos" as UC09
+  usecase "UC10 Consultar resultados\nliberados" as UC10
+  usecase "UC11 Controlar financeiro\n(contas, preços, estoque com previsão,\nfolha com holerite PDF, caixa)" as UC11
+  usecase "UC12 Solicitar materiais\n(inclusive para cirurgia)" as UC12
+  usecase "UC13 Qualificar fornecedor\n(vistoria e acesso ao portal)" as UC13
+  usecase "UC14 Negociar pedido de compra\n(aceite, recusa, contraproposta, chat)" as UC14
+  usecase "UC15 Receber pedido\n(entrada no estoque)" as UC15
+  usecase "UC16 Verificar autenticidade\nde documento (código/QR)" as UC16
+  usecase "Verificar horários livres" as UCh
+}
+
+Admin --> UC02
+Admin --> UC08
+Paciente --> UC04
+Paciente --> UC06
+Paciente --> UC10
+Equipe --> UC09
+Equipe --> UC06
+Fin --> UC11
+Clin --|> Equipe
+Clin --> UC12
+Fin --> UC13
+Fin --> UC14
+Forn --> UC14
+Fin --> UC15
+Visit --> UC16
+
+UC02 <.. UC03 : <<extend>>
+UC04 ..> UC05 : <<include>>
+UC10 ..> UC05 : <<include>>
+UC06 ..> UCh : <<include>>
+UC06 <.. UC07 : <<extend>>\n(exame exige pedido)
+
+UC02 ..> UC01 : <<include>>
+UC04 ..> UC01 : <<include>>
+UC06 ..> UC01 : <<include>>
+UC08 ..> UC01 : <<include>>
+UC09 ..> UC01 : <<include>>
+UC11 ..> UC01 : <<include>>
+UC12 ..> UC01 : <<include>>
+UC14 ..> UC01 : <<include>>
+UC14 ..> UC13 : <<include>>\n(só fornecedor habilitado)
+@enduml

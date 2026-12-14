@@ -54,8 +54,16 @@ public class FileController extends Controller {
             return;
         }
 
-        String base64Data   = RequestHelper.getParam(request, "file_base64", "");
-        String originalName = Sanitize.string(RequestHelper.getParam(request, "nome_original", "arquivo_sem_nome"));
+        // multipart/form-data (FormData, @MultipartConfig) or the older JSON with file_base64
+        utils.Uploads.FilePart part;
+        try {
+            part = utils.Uploads.file(request, "arquivo", 25L * 1024 * 1024);
+        } catch (utils.Uploads.TooLarge e) {
+            JsonResponse.error(response, 413, "ERR_FILE_TOO_LARGE", "O arquivo pode ter até 25 MB.");
+            return;
+        }
+        String base64Data   = part != null ? part.dataUri() : RequestHelper.getParam(request, "file_base64", "");
+        String originalName = Sanitize.string(part != null ? part.name() : RequestHelper.getParam(request, "nome_original", "arquivo_sem_nome"));
         if (originalName.isEmpty()) {
             originalName = "arquivo_sem_nome";
         }
@@ -121,7 +129,7 @@ public class FileController extends Controller {
         data.put("url", "api/files/" + hash);
         data.put("tamanho_bytes", decodedBinary.length);
 
-        JsonResponse.success(response, data, "Upload em Base64 realizado com sucesso e regras de ACL gravadas!");
+        JsonResponse.success(response, data, "Arquivo enviado. Ele fica em diretório protegido e só abre por este Servlet.");
     }
 
     public void download(HttpServletRequest request, HttpServletResponse response) throws IOException {

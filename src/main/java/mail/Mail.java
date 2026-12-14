@@ -73,6 +73,15 @@ public class Mail {
         return send(to, subject, htmlBody, null);
     }
 
+    private static final int TIMEOUT_MS = 15000;
+
+    public static boolean willSimulate() {
+        boolean enabled = Config.getBoolean("mail.enabled", false);
+        boolean simulate = Config.getBoolean("mail.simulate_in_dev", false);
+        boolean ready = !Config.getBoolean("mail.auth", true) || !Config.getString("mail.password", "").isEmpty();
+        return simulate && (!enabled || !ready);
+    }
+
     public boolean send(String to, String subject, String htmlBody, List<String> attachments) {
         String targetTo = (to != null && !to.isEmpty()) ? to : this.fluentTo;
         String targetSubject = (subject != null && !subject.isEmpty()) ? subject : this.fluentSubject;
@@ -84,26 +93,34 @@ public class Mail {
         String password = Config.getString("mail.password", "");
         String fromName = Config.getString("mail.from_name", "ZTF_J2EE");
 
-        if (this.simulateMode && (!this.enabled || password == null || password.isEmpty())) {
+        if (willSimulate()) {
             logSimulation(targetTo, targetSubject, targetBody);
             return true;
         }
 
         try {
-            String from = (user != null && !user.isEmpty()) ? user : "no-reply@hospital.local";
+            boolean auth = Config.getBoolean("mail.auth", true);
+            String configuredFrom = Config.getString("mail.from_email", "");
+            String from = !configuredFrom.isEmpty() ? configuredFrom
+                    : (user != null && !user.isEmpty()) ? user : "no-reply@hospital.local";
             Properties props = new Properties();
             props.put("mail.smtp.host", host);
             props.put("mail.smtp.port", String.valueOf(port));
-            props.put("mail.smtp.auth", "true");
-            props.put("mail.smtp.starttls.enable", "true");
+            props.put("mail.smtp.auth", String.valueOf(auth));
+            props.put("mail.smtp.starttls.enable", String.valueOf(auth));
+            props.put("mail.smtp.connectiontimeout", String.valueOf(TIMEOUT_MS));
+            props.put("mail.smtp.timeout", String.valueOf(TIMEOUT_MS));
+            props.put("mail.smtp.writetimeout", String.valueOf(TIMEOUT_MS));
             props.put("mail.mime.charset", "UTF-8");
 
-            Session session = Session.getInstance(props, new Authenticator() {
-                @Override
-                protected PasswordAuthentication getPasswordAuthentication() {
-                    return new PasswordAuthentication(user, password);
-                }
-            });
+            Session session = auth
+                    ? Session.getInstance(props, new Authenticator() {
+                        @Override
+                        protected PasswordAuthentication getPasswordAuthentication() {
+                            return new PasswordAuthentication(user, password);
+                        }
+                    })
+                    : Session.getInstance(props);
 
             MimeMessage msg = new MimeMessage(session);
             msg.setFrom(new InternetAddress(from, fromName, "UTF-8"));

@@ -337,6 +337,76 @@ package "Vacinas" {
   }
 }
 
+package "Prontuário conectado e suporte" {
+  entity registros_clinicos {
+    * id_registro : int <<PK>>
+    * id_paciente : int <<FK>>
+    * id_autor : int <<FK>>
+    * tipo : enum
+    * titulo : varchar[150]
+    id_consulta : int <<FK>>
+    id_exame_agendado : int <<FK>>
+    .. +7 colunas ..
+  }
+  entity acessos_emergencia {
+    * id_acesso : int <<PK>>
+    * id_profissional : int <<FK>>
+    * id_paciente : int <<FK>>
+    * justificativa : varchar[500]
+    * expira_em : datetime
+    * parecer : enum
+    revisado_por : int <<FK>>
+    .. +2 colunas ..
+  }
+  entity notificacoes {
+    * id_notificacao : int <<PK>>
+    * tipo : varchar[40]
+    * canal : enum
+    * destinatario : varchar[150]
+    id_consulta : int <<FK>>
+    id_usuario : int <<FK>>
+    * status : enum
+    .. +4 colunas ..
+  }
+  entity recuperacoes_senha {
+    * id_recuperacao : int <<PK>>
+    * id_usuario : int <<FK>>
+    * token_hash : char[64]
+    * expira_em : datetime
+    usado_em : datetime
+    .. +2 colunas ..
+  }
+  entity chamados {
+    * id_chamado : int <<PK>>
+    * id_usuario : int <<FK>>
+    * titulo : varchar[200]
+    * status : enum
+    * aberto_em : datetime
+    .. +1 colunas ..
+  }
+  entity arquivos_upload {
+    * id_arquivo : int <<PK>>
+    * hash : varchar[64]
+    * nome_original : varchar[255]
+    * mime_type : varchar[100]
+    * id_dono : int
+    * publico : tinyint
+    .. +5 colunas ..
+  }
+  entity schema_migracoes {
+    * versao : varchar[20] <<PK>>
+    * arquivo : varchar[200]
+    * checksum : char[64]
+    * aplicada_em : datetime
+  }
+}
+
+note as NMod
+  Laudos, financeiro, estoque, compras,
+  fornecedores e verificação de documentos:
+  ver diagrama 11.
+end note
+
 package "Portal do paciente" {
   entity vinculos_portal {
     * id_vinculo : int <<PK>>
@@ -408,4 +478,15 @@ pacientes ||--o{ vacinas_aplicadas
 vacinas ||--o{ vacinas_aplicadas
 pacientes ||--o{ vinculos_portal
 usuarios ||--o{ vinculos_portal
+pacientes ||--o{ registros_clinicos
+profissionais ||--o{ registros_clinicos
+consultas |o--o{ registros_clinicos
+exames_agendados |o--o{ registros_clinicos
+profissionais ||--o{ acessos_emergencia
+pacientes ||--o{ acessos_emergencia
+usuarios |o--o{ acessos_emergencia
+consultas |o--o{ notificacoes
+usuarios |o--o{ notificacoes
+usuarios ||--o{ recuperacoes_senha
+usuarios ||--o{ chamados
 @enduml

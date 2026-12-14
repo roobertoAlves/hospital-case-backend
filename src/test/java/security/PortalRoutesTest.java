@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 class PortalRoutesTest {
 
-    private static final Set<String> PUBLIC = Set.of("/api/portal/register", "/api/public/catalog");
+    private static final Set<String> PUBLIC = Set.of("/api/portal/register", "/api/public/catalog", "/api/public/verify/{codigo}");
     private static final Set<String> SHARED = Set.of("/api/appointments/doctors", "/api/appointments/slots", "/api/exams/slots", "/api/vaccines/slots");
 
     @SuppressWarnings("unchecked")

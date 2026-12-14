@@ -24,6 +24,18 @@ class JsonResponseTest {
     }
 
     @Test
+    void usesTheSuccessAndErrorEnvelope() {
+        String ok = JsonResponse.success(Map.of("id", 1), "Operação realizada com sucesso.");
+        String fail = JsonResponse.error(403, "ERR_FORBIDDEN", "Acesso negado.");
+
+        assertTrue(ok.contains("\"status\": \"success\""), ok);
+        assertTrue(ok.contains("\"message\": \"Operação realizada com sucesso.\""), ok);
+        assertTrue(ok.contains("\"data\": {"), ok);
+        assertTrue(fail.contains("\"status\": \"error\""), fail);
+        assertTrue(fail.contains("\"code\": 403"), fail);
+    }
+
+    @Test
     void serializesJavaSqlDatesAsIsoText() {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("nasc", java.sql.Date.valueOf("1985-03-14"));

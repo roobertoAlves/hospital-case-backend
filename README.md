@@ -52,6 +52,11 @@ English. Database rows keep their column names (for example `nome`, `data_hora`,
 | Users and permissions | administrator | `/api/admin/users`, `/api/admin/groups` |
 | Audit log and notifications | administrator | `/api/audit-log`, `/api/audit-log/notifications` |
 | Patient portal | patients | `/api/public/catalog`, `/api/portal/register`, `/api/portal/*` |
+| Finance: entries, prices, stock forecast, payroll, cash forecast | finance | `/api/finance/*` (`entries`, `materials`, `payroll`, `cashflow`, …) |
+| Purchasing: suppliers, inspections, orders, staff requests | finance | `/api/purchasing/*` |
+| Material requests | doctors, nursing | `/api/material-requests` |
+| Supplier portal | suppliers | `/api/supplier/*` |
+| Document verification (public) | anyone | `/api/public/verify/{codigo}` |
 | Framework examples | support, manager, admin | `/api/tickets`, `/api/profile`, `/api/files`, `/api/examples/*` |
 
 ### Main rules
@@ -67,6 +72,13 @@ English. Database rows keep their column names (for example `nome`, `data_hora`,
   only with a 6-digit code sent to the record's e-mail. Exams that require a medical order need an
   attached PDF/JPG/PNG (checked by its bytes) or a request from an Asklep doctor. There is no limit on
   how many appointments or exams a patient books.
+- **Purchasing**: only suppliers with an approved, valid inspection (12 months) receive orders. The
+  supplier accepts, refuses or counter-offers in its portal and both sides chat in the order. Closed
+  orders record a 1% platform fee paid by the supplier. Receiving an order adds the stock at the
+  weighted average cost and creates the payable.
+- **Document verification**: prescriptions, certificates, referrals and exam reports get a random
+  12-character code (shown with a QR). The public check shows only type, date, status, issuer and
+  the patient's initials, never clinical content.
 - **Security**: BCrypt (cost 12) + HMAC-SHA256 pepper, login lockout, rate limiting, CSRF token,
   session fixation protection, mandatory password change on first access, security headers on every
   response, append-only audit log.
@@ -91,7 +103,7 @@ src/main/java          backend sources
 src/main/webapp        WEB-INF (routes.json, config.json, script.sql, migrations, libraries, storage)
 src/test/java          JUnit 5 tests (unit and integration)
 tools/tests            command-line test runner
-diagrams               UML in PlantUML + PNG (use cases, domain and architecture classes, database, sequence, states, activity, deployment)
+diagrams               UML in PlantUML + PNG, 01-12 (use cases, domain/architecture/Model-DAO-Servlet classes, database, sequence, states, activity, deployment)
 lib                    compile-only and test-only libraries
 ```
 

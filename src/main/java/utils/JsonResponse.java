@@ -32,7 +32,7 @@ public class JsonResponse {
             .create();
 
     public static String success(HttpServletResponse response, Object data) {
-        return success(response, data, "Operacao realizada com sucesso.", 200);
+        return success(response, data, "Operação realizada com sucesso.", 200);
     }
 
     public static String success(HttpServletResponse response, Object data, String message) {
@@ -41,7 +41,7 @@ public class JsonResponse {
 
     public static String success(HttpServletResponse response, Object data, String message, int statusCode) {
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("status", true);
+        payload.put("status", "success");
         payload.put("code", statusCode);
         payload.put("message", message);
         payload.put("data", data);
@@ -54,7 +54,7 @@ public class JsonResponse {
 
     public static String error(HttpServletResponse response, int statusCode, String errorCode, String message, Object details) {
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("status", false);
+        payload.put("status", "error");
         payload.put("code", statusCode);
         payload.put("error", errorCode);
         payload.put("message", message);

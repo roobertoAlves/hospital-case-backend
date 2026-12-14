@@ -60,8 +60,11 @@ public class DashboardController extends Controller {
                 d.put("doctor", true);
                 d.put("professional", professional);
                 d.put("my_schedule", withTime(new Appointments().ofDay(today, doctorId)));
-                d.put("doctor_queue", dashboard.doctorQueue(doctorId, 8));
+                d.put("doctor_queue", withTime(dashboard.doctorQueue(doctorId, 8)));
                 d.put("completed", dashboard.completedByDoctor(doctorId, today));
+                d.put("pending_reports", Sql.number("SELECT COUNT(*) FROM exames_agendados x WHERE x.status IN ('agendado', 'realizado') "
+                        + "AND x.data_hora <= NOW() AND x.data_hora >= NOW() - INTERVAL 30 DAY "
+                        + "AND NOT EXISTS (SELECT 1 FROM resultados_exame r WHERE r.id_exame_agendado = x.id_exame_agendado)"));
             }
         }
         if (perms.contains("auditoria.view")) {
@@ -72,6 +75,10 @@ public class DashboardController extends Controller {
             d.put("scheduled_ahead", dashboard.scheduledAhead());
             d.put("active_users", dashboard.activeUsers());
             d.put("blocked_users", dashboard.blockedUsers());
+            d.put("pending_emergency_reviews", Sql.number("SELECT COUNT(*) FROM acessos_emergencia WHERE parecer = 'pendente'"));
+            d.put("open_tickets", Sql.number("SELECT COUNT(*) FROM chamados WHERE status <> 'fechado'"));
+            d.put("recent_audit", Sql.list("SELECT a.acao, a.registrado_em, u.nome AS usuario FROM auditoria a "
+                    + "LEFT JOIN usuarios u ON u.id_usuario = a.id_usuario ORDER BY a.id_auditoria DESC LIMIT 6"));
         }
         jsonSuccess(response, d, null);
     }

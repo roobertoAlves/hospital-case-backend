@@ -21,11 +21,13 @@ state "Ausente" as Ausente : status = ausente
 
 Agendada --> AguardandoTriagem : chegada registrada
 Agendada --> Cancelada : cancelamento com motivo
-Agendada --> Ausente : não compareceu
+Agendada --> Ausente : não compareceu\n(status previsto; sem tela que o aplique hoje)
 
 AguardandoTriagem --> EmTriagem : enfermagem chama
 AguardandoTriagem --> Cancelada : desistência
 EmTriagem --> AguardandoAtendimento : triagem salva
+EmTriagem --> AguardandoTriagem : devolvida à fila
+AguardandoTriagem --> AguardandoAtendimento : triagem salva direto da fila
 
 AguardandoAtendimento --> EmAtendimento : médico inicia
 EmAtendimento --> Realizada : prontuário finalizado
