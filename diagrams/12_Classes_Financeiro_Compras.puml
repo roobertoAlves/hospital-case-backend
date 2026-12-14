@@ -1,0 +1,131 @@
+@startuml 12_Classes_Financeiro_Compras
+!pragma layout smetana
+title Asklep - Diagrama de Classes (Estoque, Folha, Caixa, Compras e Verificação)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1f3c71
+  HeaderBackgroundColor #e6ecf7
+}
+skinparam package {
+  BackgroundColor #f6f8fc
+  BorderColor #9fb2d6
+}
+
+package "controllers (Servlets @WebServlet)" {
+  abstract class Controller
+  class FinanceController <<@WebServlet /api/finance/*>> {
+    + materials(req, resp) : void
+    + stockEntry(req, resp) : void
+    + stockInventory(req, resp) : void
+    + recordUsage(req, resp) : void
+    + payroll(req, resp) : void
+    + payrollStatement(req, resp) : void
+    + cashflow(req, resp) : void
+  }
+  class PurchasingController <<@WebServlet /api/purchasing/*, /api/material-requests/*, /api/supplier/*>> {
+    + createSupplier(req, resp) : void
+    + inspect(req, resp) : void
+    + supplierAccess(req, resp) : void
+    + createOrder(req, resp) : void
+    + sendOrder(req, resp) : void
+    + acceptProposal(req, resp) : void
+    + receiveOrder(req, resp) : void
+    + createRequest(req, resp) : void
+    + answerRequest(req, resp) : void
+    + portalAccept(req, resp) : void
+    + portalRefuse(req, resp) : void
+    + portalPropose(req, resp) : void
+  }
+  class VerificationController <<@WebServlet /api/public/verify/*>> {
+    + verify(req, resp) : void
+  }
+}
+
+package "models (regras de negócio)" {
+  class Finance
+  class Stock {
+    + overview(competence : String, filters : Map, page : Page) : Map
+    + detail(id : long, page : Page) : Optional<Map>
+    + entry(id : long, p : Map, userId : Integer) : Result
+    + inventory(id : long, p : Map, userId : Integer) : Result
+    + usage(p : Map, userId : Integer) : Result
+    ~ {static} receive(conn, id, qty, unitCost, ...) : long
+  }
+  class StockForecast <<final>> {
+    + {static} compute(daily : double[], stock : double, minStock : double, leadDays : int, coverageDays : int, ...) : Result
+  }
+  class Payroll {
+    + overview(competence : String, filters : Map, page : Page) : Map
+    + statement(id : long) : Optional<Map>
+  }
+  class CashFlow {
+    + forecast(openingRaw : String) : Map
+  }
+  class Purchasing {
+    + {static} qualified(supplier : Map) : boolean
+    + saveSupplier(id : Long, p : Map, userId : Integer) : Result
+    + inspect(id : long, p : Map, userId : Integer) : Result
+    + createAccess(id : long, userId : Integer) : Access
+    + createRequest(p : Map, userId : Integer) : Result
+    + answerRequest(id : long, p : Map, userId : Integer) : Result
+    + createOrder(p : Map, userId : Integer) : Result
+    + send(id : long, userId : Integer) : Result
+    + supplierAccept(supplierId : long, id : long, userId : Integer) : Result
+    + supplierRefuse(supplierId : long, id : long, reason : String, userId : Integer) : Result
+    + supplierPropose(supplierId : long, id : long, p : Map, userId : Integer) : Result
+    + acceptProposal(id : long, userId : Integer) : Result
+    + receive(id : long, p : Map, userId : Integer) : Result
+  }
+  class DocumentVerification {
+    + {static} codeFor(type : String, id : long) : String
+    + {static} format(code : String) : String
+    + verify(raw : String) : Optional<Map>
+  }
+  note bottom of DocumentVerification
+    Código de 12 caracteres sem 0/O/1/I.
+    Usado por Prescription, Certificate,
+    ExamResults e PatientPortalController.
+  end note
+}
+
+package "dao" {
+  class MaterialDAO
+  class PayrollDAO
+}
+
+package "domain (Model / JavaBeans)" {
+  class Material
+  class PayrollItem
+}
+
+Controller <|-- FinanceController
+Controller <|-- PurchasingController
+Controller <|-- VerificationController
+
+FinanceController ..> Finance
+FinanceController ..> CashFlow
+FinanceController ..> Payroll : extrato
+PurchasingController ..> Purchasing
+VerificationController ..> DocumentVerification
+
+Finance ..> Stock
+Finance ..> Payroll
+Finance ..> MaterialDAO
+Finance ..> PayrollDAO
+Stock ..> MaterialDAO
+Stock ..> StockForecast : previsão
+Payroll ..> PayrollDAO
+CashFlow ..> Payroll
+CashFlow ..> Stock
+CashFlow ..> PayrollDAO
+Purchasing ..> Stock : recebimento\n(entrada no estoque)
+
+MaterialDAO ..> Material : persiste
+PayrollDAO ..> PayrollItem : persiste
+
+note "Taxa da plataforma (1% por padrão)\nsobre o valor aceito, paga pelo fornecedor." as NTaxa
+NTaxa .. Purchasing
+@enduml

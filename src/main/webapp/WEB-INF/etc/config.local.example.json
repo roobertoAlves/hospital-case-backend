@@ -2,7 +2,7 @@
   "__COMENTARIO__": "Copie este arquivo para config.local.json (que fica fora do git) e ajuste para a sua maquina. As chaves aqui sobrepoem as do config.json.",
   "app": {
     "__COMENTARIO__": "URL publica usada nos links enviados por e-mail (ex.: recuperacao de senha). Obrigatoria em producao.",
-    "url": "http://localhost:8080/hospital-case-manager"
+    "url": "http://localhost:8080/hospital-case-backend"
   },
   "database": {
     "connections": {
@@ -15,7 +15,15 @@
     }
   },
   "mail": {
+    "__COMENTARIO__": "Mailpit (https://mailpit.axllent.org): SMTP em 127.0.0.1:1025 e caixa de entrada em http://localhost:8025. Sem o Mailpit, troque enabled para false: os e-mails vao para WEB-INF/storage/logs/mail.log.",
+    "enabled": true,
     "simulate_in_dev": true,
-    "password": ""
+    "host": "127.0.0.1",
+    "port": 1025,
+    "auth": false,
+    "user": "",
+    "password": "",
+    "from_email": "nao-responda@asklep.local",
+    "from_name": "Asklep"
   }
 }

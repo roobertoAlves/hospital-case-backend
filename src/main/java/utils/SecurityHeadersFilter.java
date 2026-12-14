@@ -16,6 +16,14 @@ public class SecurityHeadersFilter implements Filter {
 
     static final String CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'";
 
+    /**
+     * Swagger UI (/swagger/) is the only HTML page the backend serves. It loads its own script
+     * and CSS from this server and calls this API; it sets inline styles, so style-src needs
+     * 'unsafe-inline'. Everything else keeps the strict policy above.
+     */
+    static final String SWAGGER_POLICY = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            + "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+
     @Override
     public void init(FilterConfig filterConfig) {
     }
@@ -34,12 +42,24 @@ public class SecurityHeadersFilter implements Filter {
         response.setHeader("X-Frame-Options", "DENY");
         response.setHeader("Referrer-Policy", "no-referrer");
         response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-        response.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+        boolean swagger = isSwagger(request);
+        response.setHeader("Content-Security-Policy", swagger ? SWAGGER_POLICY : CONTENT_SECURITY_POLICY);
         if (request.isSecure()) {
             response.setHeader("Strict-Transport-Security", "max-age=31536000");
         }
-        response.setHeader("Cache-Control", "no-store");
-        response.setHeader("Pragma", "no-cache");
+        if (swagger) {
+            response.setHeader("Cache-Control", "public, max-age=3600");
+        } else {
+            response.setHeader("Cache-Control", "no-store");
+            response.setHeader("Pragma", "no-cache");
+        }
+    }
+
+    static boolean isSwagger(HttpServletRequest request) {
+        String uri = request.getRequestURI() == null ? "" : request.getRequestURI();
+        String context = request.getContextPath() == null ? "" : request.getContextPath();
+        String path = uri.startsWith(context) ? uri.substring(context.length()) : uri;
+        return path.equals("/swagger") || path.startsWith("/swagger/");
     }
 
     @Override

@@ -1,0 +1,1 @@
+const fs=require('fs');let s=fs.readFileSync(__dirname+'/014.tpl.sql','utf8');s=s.split('{{XRAY}}').join(fs.readFileSync(__dirname+'/raio-x-torax-pa.jpg').toString('base64')).split('{{PDF}}').join(fs.readFileSync(__dirname+'/hemograma-demo.pdf').toString('base64'));fs.writeFileSync(__dirname+'/../../src/main/webapp/WEB-INF/etc/migrations/014_resultados_de_exame.sql',s)

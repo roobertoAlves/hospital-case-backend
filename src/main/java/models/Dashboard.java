@@ -28,14 +28,15 @@ public class Dashboard {
 
     public List<Map<String, Object>> nextArrivals(LocalDate d, int limit) {
         Object[] p = day(d);
-        return Sql.list("SELECT c.id_consulta, c.data_hora, pa.nome AS paciente, pr.nome AS medico, e.nome AS especialidade "
+        return Sql.list("SELECT c.id_consulta, c.id_paciente, c.data_hora, pa.nome AS paciente, pr.nome AS medico, e.nome AS especialidade "
                 + "FROM consultas c JOIN pacientes pa ON pa.id_paciente = c.id_paciente "
                 + "JOIN profissionais pr ON pr.id_profissional = c.id_medico JOIN especialidades e ON e.id_especialidade = c.id_especialidade "
                 + "WHERE c.data_hora >= ? AND c.data_hora < ? AND c.status = 'agendada' ORDER BY c.data_hora LIMIT ?", p[0], p[1], limit);
     }
 
     public List<Map<String, Object>> triageQueue(int limit) {
-        return Sql.list("SELECT c.id_consulta, c.chegada_em, c.data_hora, pa.nome AS paciente, pr.nome AS medico, c.status "
+        return Sql.list("SELECT c.id_consulta, c.id_paciente, c.chegada_em, c.data_hora, pa.nome AS paciente, pr.nome AS medico, c.status, "
+                + "TIMESTAMPDIFF(MINUTE, c.chegada_em, NOW()) AS espera_min "
                 + "FROM consultas c JOIN pacientes pa ON pa.id_paciente = c.id_paciente "
                 + "JOIN profissionais pr ON pr.id_profissional = c.id_medico "
                 + "WHERE c.status IN ('aguardando_triagem', 'em_triagem') ORDER BY c.chegada_em LIMIT ?", limit);
@@ -51,7 +52,8 @@ public class Dashboard {
     }
 
     public List<Map<String, Object>> doctorQueue(int doctorId, int limit) {
-        return Sql.list("SELECT c.id_consulta, c.chegada_em, pa.nome AS paciente, cp.nome AS prioridade, cp.cor_hex, cp.ordem "
+        return Sql.list("SELECT c.id_consulta, c.id_paciente, c.chegada_em, c.data_hora, c.tipo, pa.nome AS paciente, pa.data_nascimento, "
+                + "t.queixa_principal, cp.nome AS prioridade, cp.cor_hex, cp.ordem, TIMESTAMPDIFF(MINUTE, c.chegada_em, NOW()) AS espera_min "
                 + "FROM consultas c JOIN pacientes pa ON pa.id_paciente = c.id_paciente "
                 + "LEFT JOIN triagens t ON t.id_consulta = c.id_consulta "
                 + " AND NOT EXISTS (SELECT 1 FROM triagens r WHERE r.retifica_id = t.id_triagem) "

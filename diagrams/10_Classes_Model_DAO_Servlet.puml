@@ -1,0 +1,262 @@
+@startuml 10_Classes_Model_DAO_Servlet
+!pragma layout smetana
+title Asklep - Diagrama de Classes (Model / DAO / Servlet)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1f3c71
+  HeaderBackgroundColor #e6ecf7
+}
+skinparam package {
+  BackgroundColor #f6f8fc
+  BorderColor #9fb2d6
+}
+
+package "javax.servlet" {
+  abstract class HttpServlet
+  interface Filter
+}
+
+package "config" {
+  class ConnectionFactory <<final>> {
+    + {static} getConnection() : Connection
+  }
+}
+
+package "domain (Model / JavaBeans)" {
+  abstract class Entity {
+    - id : Long
+    + getId() : Long
+    + setId(id : Long) : void
+    + isNew() : boolean
+    + {abstract} validate() : Map<String,String>
+    + {abstract} toMap() : Map<String,Object>
+    # {static} clean(value : String) : String
+    # {static} blank(value : String) : boolean
+  }
+  class ExamResult {
+    - patientId : long
+    - scheduledExamId : Long
+    - report : String
+    - conclusion : String
+    - critical : boolean
+    - releasedToPortal : boolean
+    - attachments : List<ExamAttachment>
+    + getAttachments() : List<ExamAttachment>
+    + validate() : Map<String,String>
+    + toPortalMap() : Map<String,Object>
+  }
+  class ExamAttachment {
+    + {static} MAX_BYTES : long
+    - resultId : long
+    - originalName : String
+    - mimeType : String
+    - size : long
+    - sha256 : String
+    - content : byte[]
+    + {static} detectType(b : byte[]) : String
+    + {static} of(name : String, content : byte[]) : ExamAttachment
+    + validate() : Map<String,String>
+  }
+  class Insurer {
+    - name : String
+    - ansCode : String
+    - cnpj : String
+    - paymentDays : int
+    - active : boolean
+    + {static} validCnpj(raw : String) : boolean
+    + validate() : Map<String,String>
+  }
+  class FinancialEntry {
+    - type : String
+    - category : String
+    - amount : BigDecimal
+    - dueDate : LocalDate
+    - status : String
+    - insurerId : Long
+    - patientId : Long
+    + validate() : Map<String,String>
+  }
+  class PayrollItem {
+    - competence : String
+    - contract : String
+    - baseSalary : BigDecimal
+    - share : BigDecimal
+    - additions : BigDecimal
+    - deductions : BigDecimal
+    + getNet() : BigDecimal
+    + validate() : Map<String,String>
+  }
+  class Material {
+    - name : String
+    - unitCost : BigDecimal
+    - stock : BigDecimal
+    - minStock : BigDecimal
+    - leadTimeDays : int
+    - targetCoverageDays : int
+    + getStockValue() : BigDecimal
+    + validate() : Map<String,String>
+  }
+  class Specialty
+}
+
+package "dao" {
+  interface "GenericDAO<T, ID>" as GenericDAO {
+    + findById(id : ID) : Optional<T>
+    + findAll() : List<T>
+    + insert(entity : T) : T
+    + update(entity : T) : boolean
+    + delete(id : ID) : boolean
+  }
+  abstract class "AbstractDAO<T extends Entity>" as AbstractDAO {
+    # {abstract} table() : String
+    # {abstract} idColumn() : String
+    # {abstract} map(rs : ResultSet) : T
+    # {abstract} insert(conn : Connection, entity : T) : T
+    # {abstract} update(conn : Connection, entity : T) : boolean
+    + findById(id : Long) : Optional<T>
+    + findAll() : List<T>
+    + delete(id : Long) : boolean
+    # query(sql : String, params : Object...) : List<T>
+    # {static} bind(ps : PreparedStatement, params : Object...) : void
+  }
+  class ExamResultDAO {
+    - attachments : ExamAttachmentDAO
+    + ofPatient(patientId : long, releasedOnly : boolean) : List<ExamResult>
+    + release(resultId : long, userId : long) : boolean
+  }
+  class ExamAttachmentDAO {
+    + withContent(id : long) : Optional<ExamAttachment>
+  }
+  class InsurerDAO {
+    + nameTaken(name : String, exceptId : Long) : boolean
+  }
+  class FinancialEntryDAO {
+    + search(...) : List<FinancialEntry>
+    + pay(id : long, on : LocalDate, amount : BigDecimal, method : String) : boolean
+    + cancel(id : long, reason : String) : boolean
+  }
+  class PayrollDAO
+  class MaterialDAO
+  class SpecialtyDAO
+}
+
+package "models (regras de negócio)" {
+  class ExamCatalog {
+    + {static} MAX_IMAGE_BYTES : int
+    + all() : List<Map>
+    + save(id : int, data : Map, userId : int) : Result
+    + delete(id : int, userId : int) : String
+    + saveImage(id : int, bytes : byte[], userId : int) : String
+    + image(id : int) : Image
+  }
+  class ExamResults
+  class Finance
+  note "Estoque, folha, caixa, compras e\nverificação: ver diagrama 12" as N12
+}
+
+package "controllers (Servlets @WebServlet)" {
+  abstract class Controller {
+    + handle(action : String, req, resp) : Object
+    # jsonSuccess(resp, data : Object, message : String) : String
+    # jsonError(resp, http : int, code : String, message : String) : String
+    # getPayload(req) : Map<String,Object>
+    # notFound(resp, message : String) : void
+    # forbidden(resp, message : String) : void
+  }
+  class AuthController <<@WebServlet /api/auth/*>> {
+    + login(req, resp) : void
+    + logout(req, resp) : void
+    + session(req, resp) : void
+  }
+  class ExamScheduleController <<@WebServlet /api/exam-catalog/*>> <<@MultipartConfig>> {
+    + catalogList(req, resp) : void
+    + catalogCreate(req, resp) : void
+    + catalogUpdate(req, resp) : void
+    + catalogDelete(req, resp) : void
+    + catalogImage(req, resp) : void
+  }
+  class FileController <<@WebServlet /api/files/*>> <<@MultipartConfig>> {
+    + upload(req, resp) : void
+    + download(req, resp) : void
+  }
+  class ExamResultController <<@WebServlet /api/exam-results/*>> <<@MultipartConfig>> {
+    + register(req, resp) : void
+    + attachment(req, resp) : void
+  }
+  class FinanceController <<@WebServlet /api/finance/*>>
+  class SessionFilter <<@WebFilter /api/*>> {
+    + doFilter(req, res, chain) : void
+  }
+}
+
+package "utils" {
+  class Uploads <<final>> {
+    + {static} isMultipart(req) : boolean
+    + {static} files(req, field : String, maxBytes : long) : List<FilePart>
+    + {static} file(req, field : String, maxBytes : long) : FilePart
+  }
+  class Router {
+    + checkAccessControl(route, session) : Map
+  }
+}
+
+' herança / generalização
+Entity <|-- ExamResult
+Entity <|-- ExamAttachment
+Entity <|-- Insurer
+Entity <|-- FinancialEntry
+Entity <|-- PayrollItem
+Entity <|-- Material
+Entity <|-- Specialty
+HttpServlet <|-- Controller
+Controller <|-- AuthController
+Controller <|-- ExamScheduleController
+Controller <|-- FileController
+Controller <|-- ExamResultController
+Controller <|-- FinanceController
+
+' implementação de interface
+GenericDAO <|.. AbstractDAO
+Filter <|.. SessionFilter
+AbstractDAO <|-- ExamResultDAO
+AbstractDAO <|-- ExamAttachmentDAO
+AbstractDAO <|-- InsurerDAO
+AbstractDAO <|-- FinancialEntryDAO
+AbstractDAO <|-- PayrollDAO
+AbstractDAO <|-- MaterialDAO
+AbstractDAO <|-- SpecialtyDAO
+
+' associação / composição com multiplicidade
+ExamResult "1" *-- "0..6" ExamAttachment : anexos
+FinancialEntry "0..*" --> "0..1" Insurer : convênio
+ExamResultDAO "1" *-- "1" ExamAttachmentDAO
+Controller ..> Router : despacha
+AbstractDAO ..> ConnectionFactory : usa
+ExamResultDAO ..> ExamResult : persiste
+FinancialEntryDAO ..> FinancialEntry : persiste
+InsurerDAO ..> Insurer : persiste
+
+ExamScheduleController ..> ExamCatalog
+ExamScheduleController ..> Uploads
+FileController ..> Uploads
+ExamResultController ..> Uploads
+ExamResultController ..> ExamResults
+ExamResults ..> ExamResultDAO
+FinanceController ..> Finance
+Finance ..> FinancialEntryDAO
+Finance ..> InsurerDAO
+Finance ..> PayrollDAO
+MaterialDAO ..> Material : persiste
+PayrollDAO ..> PayrollItem : persiste
+SessionFilter ..> Router
+
+note bottom of Controller
+  Todo Servlet responde JSON
+  {status, message, data} com o
+  status HTTP certo (200, 201, 400,
+  401, 403, 404, 409, 413, 422, 500).
+end note
+@enduml

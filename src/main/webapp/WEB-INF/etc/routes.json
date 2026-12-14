@@ -1320,6 +1320,15 @@
       ]
     }
   },
+  "/api/docs/openapi.json": {
+    "get": {
+      "controller": "DocsController",
+      "action": "openapi",
+      "session": {
+        "required": false
+      }
+    }
+  },
   "/api/public/catalog": {
     "get": {
       "controller": "PatientPortalController",
@@ -2095,6 +2104,37 @@
       ]
     }
   },
+  "/api/exam-catalog/{id}/delete": {
+    "post": {
+      "controller": "ExamScheduleController",
+      "action": "catalogDelete",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "admin"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "exames.catalogo.manage"
+      ]
+    }
+  },
+  "/api/exam-catalog/{id}/image": {
+    "get": {
+      "controller": "ExamScheduleController",
+      "action": "catalogImage",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      }
+    }
+  },
   "/api/portal/documents": {
     "get": {
       "controller": "PatientPortalController",
@@ -2131,6 +2171,1291 @@
       "permissions": [
         "portal.paciente"
       ]
+    }
+  },
+
+  "/api/patients/{id}/clinical-entries": {
+    "post": {
+      "controller": "ClinicalRecordController",
+      "action": "addEntry",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "prontuario.registrar"
+      ]
+    }
+  },
+
+  "/api/patients/{id}/emergency-access": {
+    "post": {
+      "controller": "ClinicalRecordController",
+      "action": "openEmergency",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "prontuario.emergencia"
+      ]
+    }
+  },
+
+  "/api/patients/{id}/access-log": {
+    "get": {
+      "controller": "ClinicalRecordController",
+      "action": "accessLog",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro",
+        "admin"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "auditoria.acessos.view"
+      ]
+    }
+  },
+
+  "/api/audit-log/emergency-access": {
+    "get": {
+      "controller": "ClinicalRecordController",
+      "action": "emergencies",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "admin"
+      ],
+      "permissions": [
+        "emergencia.revisar"
+      ]
+    }
+  },
+
+  "/api/audit-log/emergency-access/{id}/review": {
+    "post": {
+      "controller": "ClinicalRecordController",
+      "action": "reviewEmergency",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "admin"
+      ],
+      "permissions": [
+        "emergencia.revisar"
+      ]
+    }
+  },
+
+  "/api/portal/access-log": {
+    "get": {
+      "controller": "ClinicalRecordController",
+      "action": "portalAccessLog",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "paciente"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.paciente"
+      ]
+    }
+  },
+
+  "/api/exam-results/worklist": {
+    "get": {
+      "controller": "ExamResultController",
+      "action": "worklist",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "exames.resultado.registrar"
+      ]
+    }
+  },
+
+  "/api/exam-results": {
+    "post": {
+      "controller": "ExamResultController",
+      "action": "register",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "exames.resultado.registrar"
+      ]
+    }
+  },
+
+  "/api/exam-results/{id}/release": {
+    "post": {
+      "controller": "ExamResultController",
+      "action": "release",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "exames.resultado.liberar"
+      ]
+    }
+  },
+
+  "/api/exam-results/attachments/{id}": {
+    "get": {
+      "controller": "ExamResultController",
+      "action": "attachment",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true
+    }
+  },
+
+  "/api/portal/exam-results": {
+    "get": {
+      "controller": "ExamResultController",
+      "action": "portalList",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "paciente"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.paciente"
+      ]
+    }
+  },
+
+  "/api/portal/exam-results/attachments/{id}": {
+    "get": {
+      "controller": "ExamResultController",
+      "action": "portalAttachment",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "paciente"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.paciente"
+      ]
+    }
+  },
+  "/api/finance/dashboard": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "dashboard",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    }
+  },
+
+  "/api/finance/billing": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "bill",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.lancamentos"
+      ]
+    }
+  },
+
+  "/api/finance/prices": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "prices",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "savePrice",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.precos"
+      ]
+    }
+  },
+
+  "/api/finance/insurers": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "insurers",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "createInsurer",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.precos"
+      ]
+    }
+  },
+
+  "/api/finance/insurers/{id}": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "updateInsurer",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.precos"
+      ]
+    }
+  },
+
+  "/api/finance/entries": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "entries",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "createEntry",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.lancamentos"
+      ]
+    }
+  },
+
+  "/api/finance/entries/{id}/pay": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "payEntry",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.lancamentos"
+      ]
+    }
+  },
+
+  "/api/finance/entries/{id}/cancel": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "cancelEntry",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.lancamentos"
+      ]
+    }
+  },
+
+  "/api/finance/materials": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "materials",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "createMaterial",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.materiais"
+      ]
+    }
+  },
+
+  "/api/finance/materials/usage": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "recordUsage",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.materiais"
+      ]
+    }
+  },
+
+  "/api/finance/materials/{id}": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "material",
+      "session": {"required": true, "keys": ["id_usuario"]},
+      "groups": ["financeiro"],
+      "strictGroup": true,
+      "permissions": ["financeiro.view"]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "updateMaterial",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.materiais"
+      ]
+    }
+  },
+
+  "/api/finance/materials/{id}/movements": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "stockMovements",
+      "session": {"required": true, "keys": ["id_usuario"]},
+      "groups": ["financeiro"],
+      "strictGroup": true,
+      "permissions": ["financeiro.view"]
+    }
+  },
+
+  "/api/finance/materials/{id}/entry": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "stockEntry",
+      "session": {"required": true, "keys": ["id_usuario"]},
+      "groups": ["financeiro"],
+      "strictGroup": true,
+      "permissions": ["financeiro.materiais"]
+    }
+  },
+
+  "/api/finance/materials/{id}/inventory": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "stockInventory",
+      "session": {"required": true, "keys": ["id_usuario"]},
+      "groups": ["financeiro"],
+      "strictGroup": true,
+      "permissions": ["financeiro.materiais"]
+    }
+  },
+
+  "/api/finance/staff": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "staff",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    }
+  },
+
+  "/api/finance/staff/{id}": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "saveCompensation",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    }
+  },
+
+  "/api/finance/cashflow": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "cashflow",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.view"
+      ]
+    }
+  },
+
+  "/api/finance/payroll": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "payroll",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "generatePayroll",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    }
+  },
+
+  "/api/finance/payroll/{id}": {
+    "get": {
+      "controller": "FinanceController",
+      "action": "payrollStatement",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    },
+    "post": {
+      "controller": "FinanceController",
+      "action": "adjustPayroll",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    }
+  },
+
+  "/api/finance/payroll/{id}/pay": {
+    "post": {
+      "controller": "FinanceController",
+      "action": "payPayroll",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.folha"
+      ]
+    }
+  },
+
+  "/api/patients/insurers": {
+    "get": {
+      "controller": "PatientController",
+      "action": "insurers",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "recepcionista",
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "pacientes.view"
+      ]
+    }
+  },
+
+  "/api/purchasing/suppliers": {
+    "get": {
+      "controller": "PurchasingController",
+      "action": "suppliers",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    },
+    "post": {
+      "controller": "PurchasingController",
+      "action": "createSupplier",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/suppliers/{id}": {
+    "get": {
+      "controller": "PurchasingController",
+      "action": "supplier",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    },
+    "post": {
+      "controller": "PurchasingController",
+      "action": "updateSupplier",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/suppliers/{id}/inspection": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "inspect",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/suppliers/{id}/status": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "supplierStatus",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/suppliers/{id}/access": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "supplierAccess",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/requests": {
+    "get": {
+      "controller": "PurchasingController",
+      "action": "requests",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/requests/{id}/answer": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "answerRequest",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/orders": {
+    "get": {
+      "controller": "PurchasingController",
+      "action": "orders",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    },
+    "post": {
+      "controller": "PurchasingController",
+      "action": "createOrder",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/orders/{id}": {
+    "get": {
+      "controller": "PurchasingController",
+      "action": "order",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/orders/{id}/send": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "sendOrder",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/orders/{id}/accept-proposal": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "acceptProposal",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/orders/{id}/cancel": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "cancelOrder",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/orders/{id}/receive": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "receiveOrder",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/orders/{id}/messages": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "orderMessage",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/purchasing/materials": {
+    "get": {
+      "controller": "PurchasingController",
+      "action": "materials",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "financeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "financeiro.compras"
+      ]
+    }
+  },
+
+  "/api/material-requests": {
+    "get": {
+      "controller": "PurchasingController",
+      "action": "myRequests",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "compras.solicitar"
+      ]
+    },
+    "post": {
+      "controller": "PurchasingController",
+      "action": "createRequest",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "medico",
+        "enfermeiro"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "compras.solicitar"
+      ]
+    }
+  },
+
+  "/api/supplier/summary": {
+    "get": {
+      "controller": "PurchasingController",
+      "action": "portalSummary",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "fornecedor"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.fornecedor"
+      ]
+    }
+  },
+
+  "/api/supplier/orders": {
+    "get": {
+      "controller": "PurchasingController",
+      "action": "portalOrders",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "fornecedor"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.fornecedor"
+      ]
+    }
+  },
+
+  "/api/supplier/orders/{id}": {
+    "get": {
+      "controller": "PurchasingController",
+      "action": "portalOrder",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "fornecedor"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.fornecedor"
+      ]
+    }
+  },
+
+  "/api/supplier/orders/{id}/accept": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "portalAccept",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "fornecedor"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.fornecedor"
+      ]
+    }
+  },
+
+  "/api/supplier/orders/{id}/refuse": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "portalRefuse",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "fornecedor"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.fornecedor"
+      ]
+    }
+  },
+
+  "/api/supplier/orders/{id}/propose": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "portalPropose",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "fornecedor"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.fornecedor"
+      ]
+    }
+  },
+
+  "/api/supplier/orders/{id}/messages": {
+    "post": {
+      "controller": "PurchasingController",
+      "action": "portalMessage",
+      "session": {
+        "required": true,
+        "keys": [
+          "id_usuario"
+        ]
+      },
+      "groups": [
+        "fornecedor"
+      ],
+      "strictGroup": true,
+      "permissions": [
+        "portal.fornecedor"
+      ]
+    }
+  },
+
+  "/api/public/verify/{codigo}": {
+    "get": {
+      "controller": "VerificationController",
+      "action": "verify",
+      "session": {
+        "required": false
+      }
     }
   }
 }

@@ -20,14 +20,27 @@ public final class ClinicalAccess {
     }
 
     public static boolean doctorCanAccessPatient(Connection conn, int doctorId, int patientId) throws SQLException {
+        return doctorHasCareLink(conn, doctorId, patientId) || dao.EmergencyAccessDAO.hasActive(conn, doctorId, patientId);
+    }
+
+    public static boolean doctorHasCareLink(int doctorId, int patientId) {
+        try (Connection conn = DBConnection.openConnection()) {
+            return doctorHasCareLink(conn, doctorId, patientId);
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not check the doctor's clinical link", e);
+        }
+    }
+
+    public static boolean doctorHasCareLink(Connection conn, int doctorId, int patientId) throws SQLException {
         return exists(conn,
                 "SELECT 1 FROM consultas WHERE id_medico = ? AND id_paciente = ? "
                         + "AND status IN ('aguardando_atendimento', 'em_atendimento', 'realizada') "
                         + "UNION ALL SELECT 1 FROM consultas c WHERE c.id_paciente = ? AND c.tipo = 'emergencia' "
                         + "AND c.status = 'aguardando_atendimento' AND EXISTS (SELECT 1 FROM medico_especialidades me "
                         + "JOIN especialidades e ON e.id_especialidade = me.id_especialidade "
-                        + "WHERE me.id_profissional = ? AND e.emergencia = 1) LIMIT 1",
-                doctorId, patientId, patientId, doctorId);
+                        + "WHERE me.id_profissional = ? AND e.emergencia = 1) "
+                        + "UNION ALL SELECT 1 FROM exames_agendados WHERE id_executante = ? AND id_paciente = ? LIMIT 1",
+                doctorId, patientId, patientId, doctorId, doctorId, patientId);
     }
 
     public static boolean nurseCanAccessPatient(int nurseId, int patientId) {
@@ -43,8 +56,9 @@ public final class ClinicalAccess {
                 "SELECT 1 FROM consultas WHERE id_paciente = ? AND status IN ('aguardando_triagem', 'em_triagem') "
                         + "UNION ALL "
                         + "SELECT 1 FROM triagens t JOIN consultas c ON c.id_consulta = t.id_consulta "
-                        + "WHERE c.id_paciente = ? AND t.id_enfermeiro = ? LIMIT 1",
-                patientId, patientId, nurseId);
+                        + "WHERE c.id_paciente = ? AND t.id_enfermeiro = ? "
+                        + "UNION ALL SELECT 1 FROM exames_agendados WHERE id_paciente = ? AND id_executante = ? LIMIT 1",
+                patientId, patientId, nurseId, patientId, nurseId);
     }
 
     private static boolean exists(Connection conn, String sql, int... params) throws SQLException {

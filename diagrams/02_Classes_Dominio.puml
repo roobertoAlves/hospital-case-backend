@@ -52,7 +52,6 @@ package "Pessoas e acesso" {
     - cpf : String
     - dataNascimento : LocalDate
     - telefone : String
-    - convenio : String
     + idade() : int
   }
   class Alergia {
@@ -179,6 +178,96 @@ package "Exames e vacinas" {
   }
 }
 
+package "Resultados de exame" {
+  class ResultadoExame {
+    - realizadoEm : LocalDateTime
+    - laudo : String
+    - critico : boolean
+    - liberadoPortal : boolean
+  }
+  class AnexoResultado {
+    - nomeOriginal : String
+    - mimeType : String
+    - sha256 : String
+  }
+}
+
+package "Financeiro e estoque" {
+  class Convenio {
+    - nome : String
+    - registroAns : String
+    - prazoPagamentoDias : int
+  }
+  class Lancamento {
+    - tipo : String
+    - categoria : String
+    - valor : BigDecimal
+    - vencimento : LocalDate
+    - status : String
+  }
+  class ItemFolha {
+    - competencia : String
+    - vinculo : String
+    - salarioBase : BigDecimal
+    - repasse : BigDecimal
+  }
+  class Material {
+    - nome : String
+    - estoqueAtual : BigDecimal
+    - estoqueMinimo : BigDecimal
+    - prazoReposicaoDias : int
+    + pontoDePedido() : BigDecimal
+  }
+  class MovimentoEstoque {
+    - tipo : String
+    - quantidade : BigDecimal
+    - saldoApos : BigDecimal
+  }
+}
+
+package "Compras e fornecedores" {
+  class Fornecedor {
+    - razaoSocial : String
+    - cnpj : String
+    - status : String
+    - habilitadoAte : LocalDate
+    + habilitado() : boolean
+  }
+  class Vistoria {
+    - realizadaEm : LocalDate
+    - resultado : String
+    - nota : int
+  }
+  class PedidoCompra {
+    - status : String
+    - valorTotal : BigDecimal
+    - taxaPct : BigDecimal
+    - entregaPrevista : LocalDate
+  }
+  class ItemPedido {
+    - quantidade : BigDecimal
+    - precoUnitario : BigDecimal
+    - precoProposto : BigDecimal
+  }
+  class MensagemPedido {
+    - autor : String
+    - texto : String
+  }
+  class SolicitacaoMaterial {
+    - urgencia : String
+    - necessarioAte : LocalDate
+    - status : String
+  }
+}
+
+class DocumentoVerificacao {
+  - codigo : String
+  - tipo : String
+  - idReferencia : long
+  - consultas : int
+}
+
+
 enum StatusConsulta {
   AGENDADA
   AGUARDANDO_TRIAGEM
@@ -232,4 +321,19 @@ ExameAgendado "*" --> "0..1" SolicitacaoExame : atende >
 ExameAgendado "*" --> "0..1" PedidoMedico
 Paciente "1" -- "*" VacinaAplicada
 VacinaAplicada "*" --> "1" Vacina
+ExameAgendado "0..1" -- "0..*" ResultadoExame
+ResultadoExame "1" *-- "0..6" AnexoResultado
+Paciente "*" --> "0..1" Convenio
+Profissional "1" -- "*" ItemFolha
+Material "1" *-- "*" MovimentoEstoque
+Fornecedor "1" *-- "*" Vistoria
+Fornecedor "1" -- "*" PedidoCompra
+Usuario "1" -- "0..1" Fornecedor : portal >
+PedidoCompra "1" *-- "1..*" ItemPedido
+ItemPedido "*" --> "1" Material
+PedidoCompra "1" *-- "*" MensagemPedido
+PedidoCompra "0..1" -- "0..1" Lancamento : gera >
+Usuario "1" -- "*" SolicitacaoMaterial : solicita >
+SolicitacaoMaterial "*" --> "0..1" PedidoCompra
+SolicitacaoMaterial "*" --> "0..1" Material
 @enduml

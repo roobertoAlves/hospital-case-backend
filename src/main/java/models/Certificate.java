@@ -133,11 +133,18 @@ public class Certificate {
             + "JOIN medicos m ON m.id_profissional = a.id_medico ";
 
     public Map<String, Object> forPrint(int certificateId, int doctorId) {
-        return Sql.one(PRINT + "WHERE a.id_atestado = ? AND a.id_medico = ?", certificateId, doctorId);
+        return withCode(Sql.one(PRINT + "WHERE a.id_atestado = ? AND a.id_medico = ?", certificateId, doctorId), certificateId);
     }
 
     public Map<String, Object> forPatientPrint(int certificateId, int patientId) {
-        return Sql.one(PRINT + "WHERE a.id_atestado = ? AND c.id_paciente = ?", certificateId, patientId);
+        return withCode(Sql.one(PRINT + "WHERE a.id_atestado = ? AND c.id_paciente = ?", certificateId, patientId), certificateId);
+    }
+
+    private static Map<String, Object> withCode(Map<String, Object> a, int certificateId) {
+        if (a != null) {
+            a.put("codigo_verificacao", DocumentVerification.codeFor("atestado", certificateId));
+        }
+        return a;
     }
 
     private static LocalDate date(Object v) {

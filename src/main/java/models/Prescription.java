@@ -113,6 +113,7 @@ public class Prescription {
                 + "WHERE r.id_receita = ? AND r.id_medico = ?", prescriptionId, doctorId);
         if (r != null) {
             r.put("items", items(prescriptionId));
+            r.put("codigo_verificacao", DocumentVerification.codeFor("receita", prescriptionId));
         }
         return r;
     }
@@ -126,6 +127,7 @@ public class Prescription {
                 + "WHERE r.id_receita = ? AND c.id_paciente = ?", prescriptionId, patientId);
         if (r != null) {
             r.put("items", items(prescriptionId));
+            r.put("codigo_verificacao", DocumentVerification.codeFor("receita", prescriptionId));
         }
         return r;
     }

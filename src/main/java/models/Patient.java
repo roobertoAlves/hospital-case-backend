@@ -20,7 +20,7 @@ public class Patient {
             "tipo_sanguineo", "telefone", "email", "cep", "logradouro", "numero", "complemento", "bairro", "cidade", "uf",
             "contato_emergencia_nome", "contato_emergencia_telefone", "contato_emergencia_parentesco",
             "responsavel_nome", "responsavel_parentesco", "responsavel_telefone",
-            "convenio", "numero_carteirinha", "cartao_sus");
+            "convenio", "id_convenio", "numero_carteirinha", "cartao_sus");
 
     private static final List<String> SEXES = List.of("feminino", "masculino", "outro", "nao_informado");
     private static final List<String> MARITAL_STATUSES =
@@ -196,6 +196,8 @@ public class Patient {
             }
         }
 
+        linkInsurer(clean, errors);
+
         normalizePhone(clean, "telefone", errors);
         normalizePhone(clean, "contato_emergencia_telefone", errors);
         normalizePhone(clean, "responsavel_telefone", errors);
@@ -221,6 +223,28 @@ public class Patient {
             }
         }
         return errors;
+    }
+
+    /**
+     * A registered convênio (Financeiro) wins over free text: the text then mirrors its name. Free text
+     * that matches a registered name is linked too; anything else stays as text and bills as particular.
+     */
+    private static void linkInsurer(Map<String, Object> clean, Map<String, String> errors) {
+        String raw = (String) clean.get("id_convenio");
+        if (raw != null) {
+            Map<String, Object> c = raw.matches("\\d{1,9}")
+                    ? Sql.one("SELECT id_convenio, nome FROM convenios WHERE id_convenio = ? AND ativo = 1", Integer.parseInt(raw)) : null;
+            if (c == null) {
+                errors.put("id_convenio", "Convênio não encontrado ou inativo.");
+                return;
+            }
+            clean.put("id_convenio", c.get("id_convenio"));
+            clean.put("convenio", c.get("nome"));
+            return;
+        }
+        String text = (String) clean.get("convenio");
+        Map<String, Object> c = text == null ? null : Sql.one("SELECT id_convenio FROM convenios WHERE nome = ? AND ativo = 1", text);
+        clean.put("id_convenio", c == null ? null : c.get("id_convenio"));
     }
 
     private static void normalizePhone(Map<String, Object> clean, String field, Map<String, String> errors) {
